@@ -10,8 +10,12 @@ enum DemoData {
         ProcessInfo.processInfo.arguments.contains("-demo")
     }
 
+    // With `-empty` too: nothing made yet, as on a new iPhone.
     static func container() throws -> ModelContainer {
         let container = try HalkoStore.container(inMemory: true)
+        if ProcessInfo.processInfo.arguments.contains("-empty") {
+            return container
+        }
         let context = container.mainContext
         let day: TimeInterval = 24 * 60 * 60
 

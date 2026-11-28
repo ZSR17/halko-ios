@@ -12,9 +12,13 @@ extension XCTestCase {
 
     // The sample data, in a database kept in memory.
     @MainActor
-    func launch(language: String, locale: String, textSize: String? = nil) -> XCUIApplication {
+    // `empty`: none of it, as on a new iPhone.
+    func launch(language: String, locale: String, textSize: String? = nil, empty: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+        if empty {
+            app.launchArguments.append("-empty")
+        }
         if let textSize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
         }
