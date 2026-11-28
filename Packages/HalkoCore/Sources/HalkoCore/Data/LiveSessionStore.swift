@@ -42,7 +42,8 @@ public final class LiveSessionStore {
             if let state {
                 try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try JSONEncoder().encode(state).write(to: fileURL, options: .atomic)
-            } else if FileManager.default.fileExists(atPath: fileURL.path()) {
+            } else if FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false)) {
+                // Not percent-encoded: the space of "Application Support" stays a space.
                 try FileManager.default.removeItem(at: fileURL)
             }
         } catch {

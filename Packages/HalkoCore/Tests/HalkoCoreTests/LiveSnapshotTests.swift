@@ -179,4 +179,18 @@ struct LiveSessionStoreTests {
         #expect(store.state?.restEndsAt == nil)
         #expect(store.state?.changedAt == acted)
     }
+
+    @MainActor
+    @Test("A session over leaves no file: the app launched again has none in progress, in a folder named with a space")
+    func fileRemoved() throws {
+        let folder = URL.temporaryDirectory.appending(path: "Application Support \(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fileURL = folder.appending(path: "live-session.json")
+        let store = LiveSessionStore(fileURL: fileURL)
+        store.set(LiveState(sessionID: "a", workoutID: nil, plan: []))
+        #expect(LiveSessionStore(fileURL: fileURL).state?.sessionID == "a")
+        store.set(nil)
+        #expect(!FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false)))
+        #expect(LiveSessionStore(fileURL: fileURL).state == nil)
+    }
 }
