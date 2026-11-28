@@ -126,11 +126,30 @@ extension ModelContext {
         try save()
     }
 
-    // Only the user's own exercises can be deleted; the sets done of them stay in the history.
+    // Only the user's own exercises can be deleted; the sets done of them stay in the history, and the planned
+    // workouts using it lose it.
     public func removeExercise(_ exercise: Exercise) throws {
+        let now = Date.now
         exercise.removed = true
-        exercise.updatedAt = .now
+        exercise.updatedAt = now
+        for item in try plannedItems(of: exercise) {
+            item.removed = true
+            item.updatedAt = now
+        }
         try save()
+    }
+
+    // The names of the planned workouts using the exercise, in alphabetical order.
+    public func workoutNames(using exercise: Exercise) throws -> [String] {
+        let ids = Array(Set(try plannedItems(of: exercise).map(\.workoutID)))
+        return try fetch(FetchDescriptor<Workout>(predicate: #Predicate { !$0.removed && ids.contains($0.id) }))
+            .map(\.name)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    private func plannedItems(of exercise: Exercise) throws -> [WorkoutItem] {
+        let id = exercise.id
+        return try fetch(FetchDescriptor<WorkoutItem>(predicate: #Predicate { !$0.removed && $0.exerciseID == id }))
     }
 
     // The sets done of an exercise, warm-ups included.

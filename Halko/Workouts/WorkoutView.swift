@@ -196,7 +196,7 @@ private struct PlannedExerciseRow: View {
         let type = exercise?.exerciseType ?? .weightReps
         let sets = PlannedSets(item.targets, type: type, equipment: exercise?.equipment ?? [], unit: text.weightUnit)
         return HStack(alignment: .top, spacing: 12) {
-            ExerciseThumbnail(mediaID: exercise?.mediaIDs.first)
+            ExerciseThumbnail(mediaID: exercise?.mediaIDs.first, missing: exercise == nil)
             VStack(alignment: .leading, spacing: 4) {
                 FlowLayout(spacing: 8, lineSpacing: 4) {
                     Text(verbatim: name)
@@ -220,6 +220,6 @@ private struct PlannedExerciseRow: View {
     }
 
     private var name: String {
-        exercise?.localizedName ?? String(localized: "Exercise")
+        exercise?.localizedName ?? String(localized: "Missing exercise")
     }
 }

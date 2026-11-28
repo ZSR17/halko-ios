@@ -19,7 +19,9 @@ struct ItemEditor<Grip: View>: View {
     // workout is being edited, asked again the next time.
     @State private var toFollowing: [SetField: Bool] = [:]
     @State private var asking: FollowingQuestion?
+    @State private var replacing = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.units) private var units
 
     // A value typed on a set, that the following working sets do not have.
     private struct FollowingQuestion {
@@ -34,8 +36,9 @@ struct ItemEditor<Grip: View>: View {
         exercise?.exerciseType ?? .weightReps
     }
 
+    // Not on this device: shown as missing, to be replaced.
     private var name: String {
-        exercise?.localizedName ?? String(localized: "Exercise")
+        exercise?.localizedName ?? String(localized: "Missing exercise")
     }
 
     // Done one side then the other: reps, times and distances are per side.
@@ -54,8 +57,9 @@ struct ItemEditor<Grip: View>: View {
             if stacked {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 10) {
-                        ExerciseThumbnail(mediaID: exercise?.mediaIDs.first, side: collapsed ? 36 : 44)
+                        ExerciseThumbnail(mediaID: exercise?.mediaIDs.first, side: collapsed ? 36 : 44, missing: exercise == nil)
                         Spacer()
+                        replaceButton
                         removeButton
                         grip
                     }
@@ -63,8 +67,9 @@ struct ItemEditor<Grip: View>: View {
                 }
             } else {
                 HStack(spacing: 10) {
-                    ExerciseThumbnail(mediaID: exercise?.mediaIDs.first, side: collapsed ? 36 : 44)
+                    ExerciseThumbnail(mediaID: exercise?.mediaIDs.first, side: collapsed ? 36 : 44, missing: exercise == nil)
                     title
+                    replaceButton
                     removeButton
                     grip
                 }
@@ -90,6 +95,11 @@ struct ItemEditor<Grip: View>: View {
         }
         .padding(12)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .sheet(isPresented: $replacing) {
+            ExerciseReplacer(kept: keptText) { exercise in
+                item.replaceExercise(with: exercise.id)
+            }
+        }
         .alert(
             Text(verbatim: asking.map(questionTitle) ?? ""),
             isPresented: Binding { asking != nil } set: { if !$0 { asking = nil } },
@@ -122,6 +132,27 @@ struct ItemEditor<Grip: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    // An exercise not on this device, while the exercises are not put in order.
+    @ViewBuilder
+    private var replaceButton: some View {
+        if exercise == nil && !collapsed {
+            Button("Replace") {
+                replacing = true
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .frame(minHeight: 44)
+        }
+    }
+
+    // "The sets (1 × 10 · rest 0:00) are kept."
+    private var keptText: Text {
+        let sets = PlannedSets(item.targets, type: type, equipment: [], unit: units.weight)
+        let text = SetsText(units: units).working(sets, type: type, perSide: false, sidesPauseS: nil)
+        return Text("The sets (\(text)) are kept.")
     }
 
     // Hidden while the exercises are put in order. Asked first, where the button is.

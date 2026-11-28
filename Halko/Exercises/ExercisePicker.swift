@@ -50,3 +50,37 @@ struct ExercisePicker: View {
         }
     }
 }
+
+// An exercise to put in place of another, in the workout being edited: the first one touched.
+struct ExerciseReplacer: View {
+    // What is kept of the exercise replaced.
+    let kept: Text
+    let replace: (Exercise) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ExerciseBrowser(note: kept) { entry in
+                Button {
+                    replace(entry.exercise)
+                    dismiss()
+                } label: {
+                    ExerciseListRow(entry: entry, chosen: false)
+                }
+                .buttonStyle(.plain)
+            }
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
+            .navigationTitle("Replace")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .cancel) {
+                        dismiss()
+                    }
+                    .accessibilityLabel(Text("Cancel"))
+                    .tint(.primary)
+                }
+            }
+        }
+    }
+}

@@ -147,6 +147,20 @@ struct WorkoutEditingTests {
         #expect(workout.name == "Push B")
     }
 
+    @Test("An exercise replaced keeps its place and its sets; the sides are the new one's")
+    func replace() throws {
+        var draft = draft
+        draft.items[0].bySide = false
+        draft.items[0].replaceExercise(with: "z")
+        #expect(draft.items[0].bySide == nil)
+        try context.saveWorkout(workout, with: draft)
+
+        let live = try liveItems()
+        #expect(live.map(\.exerciseID) == ["z", "b", "c", "d"])
+        #expect(live[0].id == items[0].id)
+        #expect(live[0].targets == items[1].targets)
+    }
+
     @Test("Creates a workout last on the page, with its exercises")
     func create() throws {
         var draft = WorkoutDraft()

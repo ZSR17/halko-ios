@@ -7,7 +7,7 @@ import SwiftData
 // An exercise of the workout being edited.
 public struct ItemDraft: Identifiable, Equatable, Sendable {
     public let id: String
-    public let exerciseID: String
+    public private(set) var exerciseID: String
     public var mode: ItemMode
     // Items sharing it are done as a superset: a run of two consecutive items at least.
     public var supersetGroup: String?
@@ -55,6 +55,13 @@ public struct ItemDraft: Identifiable, Equatable, Sendable {
         note = ""
     }
 
+    // Another exercise in its place, with the same sets; its sides and the pause between them are the new one's.
+    public mutating func replaceExercise(with exerciseID: String) {
+        self.exerciseID = exerciseID
+        bySide = nil
+        switchS = nil
+    }
+
     // Leaving set by set keeps the first working set as the model of all of them.
     public mutating func setMode(_ mode: ItemMode) {
         guard mode != self.mode else { return }
@@ -83,6 +90,7 @@ public struct ItemDraft: Identifiable, Equatable, Sendable {
     }
 
     func write(to item: WorkoutItem) {
+        item.exerciseID = exerciseID
         item.mode = mode
         item.supersetGroup = supersetGroup
         item.targets = targets
@@ -92,7 +100,7 @@ public struct ItemDraft: Identifiable, Equatable, Sendable {
     }
 
     func same(as item: WorkoutItem) -> Bool {
-        item.mode == mode && item.supersetGroup == supersetGroup && item.targets == targets && item.bySide == bySide
+        item.exerciseID == exerciseID && item.mode == mode && item.supersetGroup == supersetGroup && item.targets == targets && item.bySide == bySide
             && item.switchS == switchS && item.note == savedNote
     }
 }

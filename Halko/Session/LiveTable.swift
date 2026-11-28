@@ -27,7 +27,7 @@ struct LiveTable {
     }
 
     func name(_ item: Int) -> String {
-        exercise(item)?.localizedName ?? String(localized: "Exercise")
+        exercise(item)?.localizedName ?? String(localized: "Missing exercise")
     }
 
     // Every set of the exercise is done (it has one at least).

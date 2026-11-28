@@ -109,7 +109,10 @@ final class ExerciseEditorTests: XCTestCase {
         app.scroll(to: delete)
         snap("Edit exercise, custom")
         delete.tap()
-        app.buttons["Delete the exercise"].tap()
+        // Planned in Hips: taken out of it too.
+        XCTAssertTrue(app.element(containing: "It is in the planned workout “Hips”").waitForExistence(timeout: 5))
+        snap("Edit exercise › Delete, planned")
+        app.buttons["Delete and remove from the workouts"].tap()
 
         // Back on the list, without it.
         XCTAssertTrue(app.element(containing: "No exercises match.").waitForExistence(timeout: 5))

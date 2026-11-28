@@ -143,4 +143,30 @@ struct ExerciseEditingTests {
         #expect(try stored(exercise.id).removed)
         #expect(try context.doneSetCount(of: exercise) == 1)
     }
+
+    @Test("Deletes an exercise from the planned workouts using it, and names them first")
+    func removeFromWorkouts() throws {
+        var draft = ExerciseDraft()
+        draft.name = "Arm circles"
+        let exercise = try context.createExercise(draft)
+        let push = Workout(name: "Push", position: 0)
+        let pull = Workout(name: "Pull", position: 1)
+        let gone = Workout(removed: true, name: "Old", position: 2)
+        for workout in [push, pull, gone] {
+            context.insert(workout)
+            context.insert(WorkoutItem(workoutID: workout.id, exerciseID: exercise.id, position: 0, targets: [SetTarget(kind: .normal, reps: 10)]))
+        }
+        let other = WorkoutItem(workoutID: push.id, exerciseID: bench.id, position: 1, targets: [SetTarget(kind: .normal, reps: 8)])
+        context.insert(other)
+        try context.save()
+        #expect(try context.workoutNames(using: exercise) == ["Pull", "Push"])
+
+        try context.removeExercise(exercise)
+
+        let id = exercise.id
+        let left = try context.fetch(FetchDescriptor<WorkoutItem>(predicate: #Predicate { !$0.removed && $0.exerciseID == id }))
+        #expect(left.isEmpty)
+        #expect(!other.removed)
+        #expect(try context.workoutNames(using: exercise).isEmpty)
+    }
 }
