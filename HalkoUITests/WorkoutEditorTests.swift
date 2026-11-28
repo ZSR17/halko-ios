@@ -142,15 +142,14 @@ final class WorkoutEditorTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Replace"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.element(containing: "are kept.").exists)
         app.searchFields.firstMatch.tap()
-        app.searchFields.firstMatch.typeText("plank")
+        // Searched with the key of the keyboard, which puts it away: the exercise found is not under it.
+        app.searchFields.firstMatch.typeText("plank
+")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         let plank = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Plank,")).firstMatch
         XCTAssertTrue(plank.waitForExistence(timeout: 30))
         snap("Edit workout › Replace")
         plank.tap()
-        if app.navigationBars["Replace"].exists {
-            // The first tap only put the keyboard away.
-            plank.tap()
-        }
         XCTAssertTrue(app.navigationBars["Edit workout"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Replace"].exists)
         app.buttons["Save"].tap()

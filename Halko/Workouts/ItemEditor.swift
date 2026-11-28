@@ -138,11 +138,15 @@ struct ItemEditor<Grip: View>: View {
     @ViewBuilder
     private var replaceButton: some View {
         if exercise == nil && !collapsed {
-            Button("Replace") {
+            // The text in the color made to be read on the accent color, in light and dark appearance.
+            Button {
                 replacing = true
+            } label: {
+                Text("Replace")
+                    .foregroundStyle(.onTint)
             }
             .font(.subheadline.weight(.semibold))
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .frame(minHeight: 44)
         }
