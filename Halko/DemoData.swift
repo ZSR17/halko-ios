@@ -26,14 +26,16 @@ enum DemoData {
         let legs = Workout(folderID: program.id, name: "Legs", position: 2)
         let fullBody = Workout(name: "Full body express", position: 0)
         let core = Workout(name: "Core 15 min", position: 1)
+        let morning = Workout(folderID: mobility.id, name: "Morning mobility", position: 0)
+        let hips = Workout(folderID: mobility.id, name: "Hips", position: 1)
         context.insert(program)
         context.insert(mobility)
         for workout in [
             push,
             pull,
             legs,
-            Workout(folderID: mobility.id, name: "Morning mobility", position: 0),
-            Workout(folderID: mobility.id, name: "Hips", position: 1),
+            morning,
+            hips,
             fullBody,
             core,
         ] {
@@ -93,14 +95,18 @@ enum DemoData {
         ))
         #endif
 
-        // An exercise made by the user, beside the library's.
-        context.insert(Exercise(
+        // An exercise made by the user, beside the library's, planned in Hips.
+        let homePushUps = Exercise(
             name: "Home weighted push-ups",
             exerciseType: .weightedBodyweight,
             equipment: ["body only"],
             primaryMuscles: [.chest],
             secondaryMuscles: [.shoulders, .triceps]
-        ))
+        )
+        context.insert(homePushUps)
+        context.insert(WorkoutItem(workoutID: hips.id, exerciseID: homePushUps.id, position: 0, targets: [SetTarget(kind: .normal, reps: 10, weightG: 5000, restS: 60)]))
+        // An exercise this device does not have, in Morning mobility.
+        context.insert(WorkoutItem(workoutID: morning.id, exerciseID: "missing", position: 0, targets: [SetTarget(kind: .normal, reps: 10, restS: 0)]))
 
         context.insert(Session(workoutID: fullBody.id, name: fullBody.name, startedAt: .now - 5 * day, endedAt: .now - 5 * day + 3000))
         // Push A done before, heavier on the bench press: its records, with the session in progress.

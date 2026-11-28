@@ -118,6 +118,45 @@ final class WorkoutEditorTests: XCTestCase {
         XCTAssertEqual(reps(6).value as? String, "8")
     }
 
+    // An exercise this device does not have: said so on the page; replaced while editing, with its sets.
+    @MainActor
+    func testMissingExercise() throws {
+        let app = launch(language: "en", locale: "en_GB")
+        let folder = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Mobility")).firstMatch
+        XCTAssertTrue(folder.waitForExistence(timeout: 5))
+        folder.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Morning mobility")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Morning mobility"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element(containing: "Missing exercise").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Replace"].exists)
+        snap("Workout › Missing exercise")
+
+        app.buttons["More actions"].tap()
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.navigationBars["Edit workout"].waitForExistence(timeout: 5))
+        let replace = app.buttons["Replace"]
+        XCTAssertTrue(replace.waitForExistence(timeout: 5))
+        try app.auditScreen()
+        snap("Edit workout › Missing exercise")
+        replace.tap()
+        XCTAssertTrue(app.navigationBars["Replace"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element(containing: "are kept.").exists)
+        app.searchFields.firstMatch.tap()
+        // Searched with the key of the keyboard, which puts it away: the exercise found is not under it.
+        app.searchFields.firstMatch.typeText("plank\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        let plank = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Plank,")).firstMatch
+        XCTAssertTrue(plank.waitForExistence(timeout: 30))
+        snap("Edit workout › Replace")
+        plank.tap()
+        XCTAssertTrue(app.navigationBars["Edit workout"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Replace"].exists)
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.navigationBars["Morning mobility"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element(containing: "Plank").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.element(containing: "Missing exercise").exists)
+    }
+
     @MainActor
     func testDiscardChanges() throws {
         let app = launch(language: "en", locale: "en_GB")

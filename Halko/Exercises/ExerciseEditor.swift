@@ -16,6 +16,8 @@ struct ExerciseEditor: View {
     // Picked while editing: their files go again if the exercise does not keep them.
     @State private var imported: Set<String> = []
     @State private var doneSets = 0
+    // The planned workouts using it, which deleting it takes it out of.
+    @State private var usedIn: [String] = []
     @State private var pendingType: ExerciseType?
     @State private var showsAllEquipment: Bool
     @State private var confirmsDiscard = false
@@ -138,11 +140,13 @@ struct ExerciseEditor: View {
                                 confirmsDelete = true
                             }
                             .confirmationDialog("Delete this exercise?", isPresented: $confirmsDelete, titleVisibility: .visible) {
-                                Button("Delete the exercise", role: .destructive) {
+                                Button(role: .destructive) {
                                     change { try modelContext.removeExercise(exercise) }
+                                } label: {
+                                    usedIn.isEmpty ? Text("Delete the exercise") : Text("Delete and remove from the workouts")
                                 }
                             } message: {
-                                Text("The sessions already done keep it in the history.")
+                                deleteMessage
                             }
                         }
                     } else if exercise.customized {
@@ -226,6 +230,7 @@ struct ExerciseEditor: View {
             .task {
                 if let exercise {
                     doneSets = (try? modelContext.doneSetCount(of: exercise)) ?? 0
+                    usedIn = (try? modelContext.workoutNames(using: exercise)) ?? []
                 }
             }
             .onDisappear {
@@ -246,6 +251,19 @@ struct ExerciseEditor: View {
             } else {
                 draft.exerciseType = type
             }
+        }
+    }
+
+    // "It is in 2 planned workouts: Push and Pull. …"
+    private var deleteMessage: Text {
+        let history = Text("The sessions already done keep it in the history.")
+        switch usedIn.count {
+        case 0:
+            return history
+        case 1:
+            return Text("It is in the planned workout “\(usedIn[0])”: it will be taken out of it. \(history)")
+        default:
+            return Text("It is in \(usedIn.count) planned workouts: \(usedIn.formatted(.list(type: .and))). It will be taken out of them. \(history)")
         }
     }
 

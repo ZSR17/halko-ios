@@ -5,14 +5,17 @@ import UIKit
 // exercise without one shows a dumbbell.
 struct ExerciseThumbnail: View {
     let mediaID: String?
+    // The exercise is not on this device: a question mark in place of the dumbbell.
+    let missing: Bool
     @ScaledMetric private var side: Double
     // Grows with the text, up to a size that leaves room for it.
     private let largestSide: Double
     @Environment(\.displayScale) private var displayScale
     @State private var image: UIImage?
 
-    init(mediaID: String?, side: Double = 56) {
+    init(mediaID: String?, side: Double = 56, missing: Bool = false) {
         self.mediaID = mediaID
+        self.missing = missing
         _side = ScaledMetric(wrappedValue: side, relativeTo: .headline)
         largestSide = side * 12 / 7
     }
@@ -26,7 +29,7 @@ struct ExerciseThumbnail: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                Image(systemName: "dumbbell")
+                Image(systemName: missing ? "questionmark.circle" : "dumbbell")
                     .foregroundStyle(Color(.secondaryText))
             }
         }

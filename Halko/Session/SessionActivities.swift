@@ -239,7 +239,7 @@ final class SessionActivities {
             if let glance = try context.glance(of: state, unit: units.weight) {
                 let exerciseID = glance.exerciseID
                 let exercise = try context.fetch(FetchDescriptor(predicate: #Predicate<Exercise> { $0.id == exerciseID })).first
-                content.exercise = exercise?.localizedName ?? String(localized: "Exercise")
+                content.exercise = exercise?.localizedName ?? String(localized: "Missing exercise")
                 content.set = glance.isWarmup ? String(localized: "Warm-up") : String(localized: "Set \(glance.workingNumber)")
                 let target = SetTarget(kind: .normal, reps: glance.values.reps, weightG: glance.values.weightG, durationS: glance.values.durationS, distanceM: glance.values.distanceM)
                 content.values = SetsText(units: units).set(target, type: glance.exerciseType, unit: true)

@@ -66,6 +66,8 @@ private struct ExercisesView: View {
 struct ExerciseBrowser<Row: View>: View {
     // Beside the list (the iPhone Duo open): the exercise shown, the first one kept until one is chosen.
     var chosen: Binding<Exercise?>?
+    // Above the list: what choosing does.
+    var note: Text?
     @ViewBuilder let row: (ExerciseEntry) -> Row
     @Query(filter: #Predicate<Exercise> { !$0.removed }) private var exercises: [Exercise]
     @State private var catalog = ExerciseCatalog()
@@ -73,6 +75,11 @@ struct ExerciseBrowser<Row: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                if let note {
+                    note
+                        .font(.subheadline)
+                        .foregroundStyle(Color(.secondaryText))
+                }
                 MusclePicker(pick: catalog.filter.pick, cycle: { catalog.filter.cycle($0) }, clear: { catalog.filter.clearPick() }, clearsBeside: true)
                 FilterChips(filter: $catalog.filter)
                 Text("\(catalog.results.count) exercises")

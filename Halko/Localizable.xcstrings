@@ -231,6 +231,16 @@
         }
       }
     },
+    "Delete and remove from the workouts" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer et retirer des séances"
+          }
+        }
+      }
+    },
     "Delete the folder" : {
       "localizations" : {
         "fr" : {
@@ -471,6 +481,48 @@
         }
       }
     },
+    "It is in %lld planned workouts: %@. It will be taken out of them. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is in %1$lld planned workouts: %2$@. It will be taken out of them. %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est dans %1$lld séances prévues : %2$@. Il en sera retiré. %3$@"
+          }
+        }
+      }
+    },
+    "It is in the planned workout “%@”: it will be taken out of it. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is in the planned workout “%1$@”: it will be taken out of it. %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il est dans la séance prévue « %1$@ » : il en sera retiré. %2$@"
+          }
+        }
+      }
+    },
+    "Missing exercise" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercice introuvable"
+          }
+        }
+      }
+    },
     "Muscles" : {
       "localizations" : {
         "fr" : {
@@ -541,6 +593,16 @@
         }
       }
     },
+    "Replace" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer"
+          }
+        }
+      }
+    },
     "Set %lld of %@." : {
       "localizations" : {
         "en" : {
@@ -589,6 +651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Touche une des silhouettes pour choisir un muscle."
+          }
+        }
+      }
+    },
+    "The sets (%@) are kept." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les séries (%@) sont gardées."
           }
         }
       }

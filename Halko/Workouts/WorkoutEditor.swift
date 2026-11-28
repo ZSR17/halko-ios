@@ -330,7 +330,7 @@ private struct EditorItems: View {
             if let index = draft.items.firstIndex(where: { $0.id == id }) {
                 let item = draft.items[index]
                 let exercise = exercises[item.exerciseID]
-                let name = exercise?.localizedName ?? String(localized: "Exercise")
+                let name = exercise?.localizedName ?? String(localized: "Missing exercise")
                 let linked = draft.isLinked(after: index)
                 VStack(spacing: 0) {
                     ItemEditor(
