@@ -24,6 +24,9 @@ final class FoldersTests: XCTestCase {
         folder.tap()
         XCTAssertTrue(app.navigationBars["Upper body"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.element(containing: "No workouts in this folder").exists)
+        // Across the page, not a narrow column.
+        let description = app.staticTexts["Put one here from its page: … › Move to folder."]
+        XCTAssertGreaterThan(description.frame.width, app.windows.firstMatch.frame.width / 2)
         try app.auditScreen()
         snap("Folder, empty")
 

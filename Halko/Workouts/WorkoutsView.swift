@@ -128,6 +128,9 @@ struct WorkoutsView: View {
                     // A workout held over the folders.
                     .zIndex(isDragged(folder: false) ? 1 : 0)
             }
+            // As wide as the page, even with no card: the scroll view is as wide as what it holds, and without any,
+            // the page of no workouts over it would be a narrow column.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .cardDragSpace(drag, folders: folderCards, workouts: workoutCards)
             .padding([.horizontal, .bottom])
         }
@@ -196,6 +199,8 @@ struct FolderView: View {
                 }
                 WorkoutCards(workouts: workouts, folders: [], drag: drag, reordering: $reordering)
             }
+            // As wide as the page, even with no card (see the Workouts tab).
+            .frame(maxWidth: .infinity, alignment: .leading)
             .cardDragSpace(drag, folders: [], workouts: drag.workouts(workouts).map { DraggedCard.workout($0.id) })
             .padding([.horizontal, .bottom])
         }
