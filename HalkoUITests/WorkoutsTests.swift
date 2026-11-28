@@ -19,6 +19,21 @@ final class WorkoutsTests: XCTestCase {
         snap("Workouts › Folder")
     }
 
+    // Nothing made yet: the page says so across its width, with a button to make the first workout.
+    @MainActor
+    func testNoWorkouts() throws {
+        let app = launch(language: "en", locale: "en_US", empty: true)
+        let create = app.buttons["New workout"]
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No workouts"].exists)
+        XCTAssertTrue(app.staticTexts["Your workouts will appear here."].exists)
+        let width = app.windows.firstMatch.frame.width
+        XCTAssertGreaterThan(app.staticTexts["Your workouts will appear here."].frame.width, width / 2)
+        XCTAssertLessThan(create.frame.height, 80)
+        try app.auditScreen()
+        snap("Workouts › None")
+    }
+
     // Start on a card starts the workout, without opening its page: here Push A is in progress, so it asks first.
     @MainActor
     func testStartFromTheCard() throws {
