@@ -72,6 +72,9 @@ struct SessionLiveActivity: Widget {
                         .frame(width: 16, height: 16)
                 }
             }
+            // Away from the rounded corners of the island open: the buttons as round as it, a little inside.
+            .contentMargins([.leading, .trailing], 20, for: .expanded)
+            .contentMargins(.bottom, 16, for: .expanded)
             .keylineTint(state.theme.color)
             .widgetURL(SessionActivityAttributes.sessionURL)
         }
@@ -265,7 +268,6 @@ private struct ExpandedLeading: View {
 
     var body: some View {
         Headline(state: state, size: .title)
-            .padding(.leading, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -297,7 +299,6 @@ private struct ExpandedTrailing: View {
             }
         }
         .multilineTextAlignment(.trailing)
-        .padding(.trailing, 4)
         .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityElement(children: .combine)
     }
