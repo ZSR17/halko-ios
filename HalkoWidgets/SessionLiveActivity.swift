@@ -15,26 +15,22 @@ struct SessionLiveActivity: Widget {
         } dynamicIsland: { context in
             let state = SessionGlimpse(context: context)
             return DynamicIsland {
+                // Away from the rounded corners of the island open, which cut into the corners of its margins: the
+                // texts lower than its top and further in, the buttons further in and higher than its bottom.
                 DynamicIslandExpandedRegion(.leading) {
                     ExpandedLeading(state: state)
+                        .padding(.top, 8)
+                        .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     ExpandedTrailing(state: state)
+                        .padding(.top, 8)
+                        .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if let timer = state.timer {
-                        TimerButtons(timer: timer)
-                            .padding(.top, 8)
-                    } else if state.rest != nil {
-                        RestButtons()
-                            .padding(.top, 8)
-                    } else if !state.allDone {
-                        SetButtons(usesTimer: state.content.usesTimer == true, theme: state.theme)
-                            .padding(.top, 8)
-                    } else {
-                        SessionLine(state: state)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    ExpandedBottom(state: state)
+                        .padding(.horizontal, 6)
+                        .padding(.bottom, 6)
                 }
             } compactLeading: {
                 HalkoMark(theme: state.theme)
@@ -72,9 +68,6 @@ struct SessionLiveActivity: Widget {
                         .frame(width: 16, height: 16)
                 }
             }
-            // Away from the rounded corners of the island open: the buttons as round as it, a little inside.
-            .contentMargins([.leading, .trailing], 20, for: .expanded)
-            .contentMargins(.bottom, 16, for: .expanded)
             .keylineTint(state.theme.color)
             .widgetURL(SessionActivityAttributes.sessionURL)
         }
@@ -301,6 +294,27 @@ private struct ExpandedTrailing: View {
         .multilineTextAlignment(.trailing)
         .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityElement(children: .combine)
+    }
+}
+
+// Under the texts: the buttons of the moment, or, all sets done, the session.
+private struct ExpandedBottom: View {
+    let state: SessionGlimpse
+
+    var body: some View {
+        if let timer = state.timer {
+            TimerButtons(timer: timer)
+                .padding(.top, 8)
+        } else if state.rest != nil {
+            RestButtons()
+                .padding(.top, 8)
+        } else if !state.allDone {
+            SetButtons(usesTimer: state.content.usesTimer == true, theme: state.theme)
+                .padding(.top, 8)
+        } else {
+            SessionLine(state: state)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
