@@ -270,19 +270,22 @@ private struct ExpandedTrailing: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            if state.rest != nil {
-                Text("Next")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let set = state.content.set {
-                    Text(verbatim: set)
-                        .font(.subheadline.weight(.semibold))
+            // During a rest, the set that comes next: on two lines, as the set to do, for the buttons to fit in the
+            // island under them; told as the next one to VoiceOver.
+            if state.rest != nil, let next = state.setText {
+                VStack(alignment: .trailing, spacing: 2) {
+                    if let set = state.content.set {
+                        Text(verbatim: set)
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    if let values = state.content.values {
+                        Text(verbatim: values)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                if let values = state.content.values {
-                    Text(verbatim: values)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Next: \(next)"))
             } else if let exercise = state.content.exercise {
                 Text(verbatim: exercise)
                     .font(.subheadline.weight(.semibold))
