@@ -47,9 +47,10 @@ while IFS= read -r file; do
     Halko/Session/*) tests+=(LiveSessionTests DuoTests) ;;
     # The settings, in two columns on the iPhone Duo open too, and what the session reads of them.
     Halko/Settings/*) tests+=(SettingsTests LiveSessionTests DuoTests) ;;
-    # What the session shows outside the app (the widgets are not tested on screen: only built).
-    Halko/Health/* | Shared/*) tests+=(LiveSessionTests) ;;
-    HalkoWidgets/*) ;;
+    # What the session shows outside the app.
+    Halko/Health/* | Shared/*) tests+=(LiveSessionTests DynamicIslandTests) ;;
+    # The Live Activity: the Dynamic Island, seen from the Home Screen.
+    HalkoWidgets/*) tests+=(DynamicIslandTests) ;;
     # Anything else (the views shared by the screens, the colours, the sample data, the project, the CI): all.
     *)
       echo all
