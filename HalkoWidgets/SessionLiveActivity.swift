@@ -195,6 +195,12 @@ private struct Headline: View {
     let state: SessionGlimpse
     let size: Font.TextStyle
 
+    // The time of a rest or of a timer: in the island open, as big as the values of a set, no taller, for the buttons
+    // to fit under it.
+    private var timeSize: Font.TextStyle {
+        size == .title ? .title3 : size
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let timer = state.timer {
@@ -203,14 +209,14 @@ private struct Headline: View {
                     .textCase(.uppercase)
                     .foregroundStyle(timer.tint)
                 TimerTime(timer: timer)
-                    .font(.system(size, weight: .bold))
+                    .font(.system(timeSize, weight: .bold))
             } else if let rest = state.rest {
                 Text("Rest")
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
                     .foregroundStyle(Color(.rest))
                 Countdown(end: rest.end)
-                    .font(.system(size, weight: .bold))
+                    .font(.system(timeSize, weight: .bold))
             } else if state.allDone {
                 Text("All sets done")
                     .font(.headline)
@@ -270,22 +276,19 @@ private struct ExpandedTrailing: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            // During a rest, the set that comes next: on two lines, as the set to do, for the buttons to fit in the
-            // island under them; told as the next one to VoiceOver.
-            if state.rest != nil, let next = state.setText {
-                VStack(alignment: .trailing, spacing: 2) {
-                    if let set = state.content.set {
-                        Text(verbatim: set)
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    if let values = state.content.values {
-                        Text(verbatim: values)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
+            if state.rest != nil {
+                Text("Next")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let set = state.content.set {
+                    Text(verbatim: set)
+                        .font(.subheadline.weight(.semibold))
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Next: \(next)"))
+                if let values = state.content.values {
+                    Text(verbatim: values)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             } else if let exercise = state.content.exercise {
                 Text(verbatim: exercise)
                     .font(.subheadline.weight(.semibold))
