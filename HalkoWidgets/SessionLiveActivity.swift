@@ -195,6 +195,12 @@ private struct Headline: View {
     let state: SessionGlimpse
     let size: Font.TextStyle
 
+    // The time of a rest or of a timer: in the island open, as big as the values of a set, no taller, for the buttons
+    // to fit under it.
+    private var timeSize: Font.TextStyle {
+        size == .title ? .title3 : size
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let timer = state.timer {
@@ -203,15 +209,14 @@ private struct Headline: View {
                     .textCase(.uppercase)
                     .foregroundStyle(timer.tint)
                 TimerTime(timer: timer)
-                    .font(.system(size, weight: .bold))
+                    .font(.system(timeSize, weight: .bold))
             } else if let rest = state.rest {
                 Text("Rest")
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
                     .foregroundStyle(Color(.rest))
-                // In the island open, as big as the values of a set: no taller, for the buttons to fit under it.
                 Countdown(end: rest.end)
-                    .font(.system(size == .title ? .title3 : size, weight: .bold))
+                    .font(.system(timeSize, weight: .bold))
             } else if state.allDone {
                 Text("All sets done")
                     .font(.headline)
