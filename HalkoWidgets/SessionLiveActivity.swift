@@ -209,8 +209,9 @@ private struct Headline: View {
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
                     .foregroundStyle(Color(.rest))
+                // In the island open, as big as the values of a set: no taller, for the buttons to fit under it.
                 Countdown(end: rest.end)
-                    .font(.system(size, weight: .bold))
+                    .font(.system(size == .title ? .title3 : size, weight: .bold))
             } else if state.allDone {
                 Text("All sets done")
                     .font(.headline)
@@ -270,22 +271,19 @@ private struct ExpandedTrailing: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            // During a rest, the set that comes next: on two lines, as the set to do, for the buttons to fit in the
-            // island under them; told as the next one to VoiceOver.
-            if state.rest != nil, let next = state.setText {
-                VStack(alignment: .trailing, spacing: 2) {
-                    if let set = state.content.set {
-                        Text(verbatim: set)
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    if let values = state.content.values {
-                        Text(verbatim: values)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
+            if state.rest != nil {
+                Text("Next")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let set = state.content.set {
+                    Text(verbatim: set)
+                        .font(.subheadline.weight(.semibold))
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("Next: \(next)"))
+                if let values = state.content.values {
+                    Text(verbatim: values)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             } else if let exercise = state.content.exercise {
                 Text(verbatim: exercise)
                     .font(.subheadline.weight(.semibold))

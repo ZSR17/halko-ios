@@ -111,6 +111,16 @@
         }
       }
     },
+    "Next" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ensuite"
+          }
+        }
+      }
+    },
     "Next: %@" : {
       "localizations" : {
         "fr" : {
