@@ -40,11 +40,13 @@ struct SessionLiveActivity: Widget {
                     TimerTime(timer: timer)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(timer.tint)
+                        .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 52)
                 } else if let rest = state.rest {
                     Countdown(end: rest.end)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color(.rest))
+                        .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 52)
                 } else if let set = state.content.set {
                     Text(verbatim: set)
@@ -57,11 +59,13 @@ struct SessionLiveActivity: Widget {
                     TimerTime(timer: timer)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(timer.tint)
+                        .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 40)
                 } else if let rest = state.rest {
                     Countdown(end: rest.end)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(Color(.rest))
+                        .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 40)
                 } else {
                     HalkoMark(theme: state.theme)
@@ -365,7 +369,6 @@ private struct TimerTime: View {
             Text(timerInterval: timer.content.startsAt...Date.distantFuture, countsDown: false)
                 .monospacedDigit()
                 .lineLimit(1)
-                .multilineTextAlignment(.trailing)
         }
     }
 }
@@ -449,7 +452,8 @@ private struct StopButton: View {
     }
 }
 
-// Time left, never counting from a date already past.
+// Time left, never counting from a date already past. As wide as its longest time can be: aligned where it is shown,
+// to the left under its title, to the right in the island closed.
 private struct Countdown: View {
     let end: Date
 
@@ -457,7 +461,6 @@ private struct Countdown: View {
         Text(timerInterval: min(Date.now, end)...end, countsDown: true)
             .monospacedDigit()
             .lineLimit(1)
-            .multilineTextAlignment(.trailing)
     }
 }
 
