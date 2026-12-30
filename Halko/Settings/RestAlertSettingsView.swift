@@ -109,16 +109,6 @@ struct RestAlertSettingsView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
-            Section {
-                NavigationLink("Sound log") {
-                    LogView(key: RestSoundLog.key, title: "Sound log", icon: "waveform", clear: RestSoundLog.clear) {
-                        Text("Filled in during the sessions with the sound on the iPhone.")
-                    }
-                }
-            } footer: {
-                Text("What happened to the sound of the end of the rests, newest first: to send if it was not heard.")
-                    .foregroundStyle(Color(.secondaryText))
-            }
         }
         .navigationTitle("Rest end")
         .navigationBarTitleDisplayMode(.inline)

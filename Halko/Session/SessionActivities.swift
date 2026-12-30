@@ -97,9 +97,6 @@ final class SessionActivities {
             // A rest over on its own: its notification, just shown, stays.
             let ended = alert == nil && (lastAlert.map { $0.end <= .now } ?? true)
             lastAlert = alert
-            if sound.refused, alert != nil {
-                RestSoundLog.add("Notification instead, if allowed")
-            }
             if !ended {
                 await RestAlert.schedule(alert)
             }

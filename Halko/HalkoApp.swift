@@ -35,6 +35,10 @@ struct HalkoApp: App {
                 return
             }
             #endif
+            // The logs kept by the versions up to 0.7.21.
+            for key in ["restSoundLog", "workoutLog"] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
             let health = HKHealthStore.isHealthDataAvailable() ? HKHealthStore() : nil
             let container = try HalkoStore.container()
             self.init(
