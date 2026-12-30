@@ -195,9 +195,7 @@ struct ItemEditor<Grip: View>: View {
     // One number of reps, or a range: from the least to the most.
     @ViewBuilder
     private var repsChoice: some View {
-        // Read by the picker.
         let title = Text("Repetitions")
-            .accessibilityHidden(true)
         let picker = Picker("Repetitions", selection: Binding { isRange } set: { chooseRange($0) }) {
             Text("Fixed")
                 .tag(false)
