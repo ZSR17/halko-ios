@@ -38,7 +38,6 @@ struct HalkoWatchApp: App {
         } catch {
             fatalError("Cannot open the local database: \(error)")
         }
-        WorkoutLog.add("Launched")
         let health = HKHealthStore.isHealthDataAvailable() ? HKHealthStore() : nil
         let store = LiveSessionStore(fileURL: LiveSessionStore.defaultFileURL)
         let recorder = WorkoutRecorder(health: health)
@@ -73,7 +72,7 @@ struct HalkoWatchApp: App {
                 // A session of the iPhone found with the watch asleep: its workout could not start then.
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
-                        live?.startWorkout(because: "on screen")
+                        live?.startWorkout()
                     }
                 }
         }
@@ -107,7 +106,6 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     static var workoutLeftRunning: (() -> Void)?
 
     func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
-        WorkoutLog.add("Asked by the iPhone, app \(WKApplication.shared().applicationState.rawValue)")
         Self.workoutAsked?()
     }
 
