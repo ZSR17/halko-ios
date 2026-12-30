@@ -232,7 +232,8 @@ struct LiveExerciseView: View {
 }
 
 // A set of an exercise of the session. Every value can be changed at any time with a tap: those of the current set are
-// in boxes, those of a set done are corrected at once, those of a set to come are kept for when it is done.
+// in boxes, those of a set done are corrected at once, those of a set to come are kept for when it is done. In grey until
+// the set is done. A range of reps shows in place of the reps until they are typed or the set is done.
 private struct LiveSetRow: View {
     @Environment(\.accent) private var accent
     let item: Int
@@ -323,13 +324,15 @@ private struct LiveSetRow: View {
     @ViewBuilder
     private func cell(_ field: SetField, values: SetValues) -> some View {
         let spoken = String(localized: "\(table.spokenNumber(item, set: set)), \(table.columnTitle(field, item: item, long: true))")
+        let range = field == .reps ? table.openRange(item, set: set).map(SetsText.range) : nil
         SetCell(
-            label: spoken,
-            value: values[field],
+            label: range.map { "\(spoken), \($0)" } ?? spoken,
+            value: range == nil ? values[field] : nil,
+            prompt: range ?? "–",
             field: field,
             fields: table.fields,
             boxed: isCurrent,
-            dimmed: !isDone && !isCurrent,
+            dimmed: !isDone,
             focus: focus,
             id: .value(key, field)
         ) { value in
@@ -338,7 +341,7 @@ private struct LiveSetRow: View {
             if isDone {
                 actions.correct(item, set, changed)
             } else {
-                actions.edit(key, changed)
+                actions.edit(key, table.keepingRange(changed, item: item, set: set, repsTyped: field == .reps))
             }
         }
     }
@@ -383,10 +386,11 @@ private struct LiveSetRow: View {
 }
 
 // A value of a set in a box: kept when the box loses the keyboard. `boxed` false: shown as plain text until tapped;
-// `dimmed`: in grey, for a set to come.
+// `dimmed`: in grey, for a set not done; `prompt`: shown without a value.
 struct SetCell: View {
     let label: String
     let value: Double?
+    let prompt: String
     let field: SetField
     let fields: FieldText
     let boxed: Bool
@@ -401,6 +405,7 @@ struct SetCell: View {
     init(
         label: String,
         value: Double?,
+        prompt: String,
         field: SetField,
         fields: FieldText,
         boxed: Bool,
@@ -411,6 +416,7 @@ struct SetCell: View {
     ) {
         self.label = label
         self.value = value
+        self.prompt = prompt
         self.field = field
         self.fields = fields
         self.boxed = boxed
@@ -426,7 +432,7 @@ struct SetCell: View {
     }
 
     var body: some View {
-        TextField(text: $text, selection: $selection, prompt: Text(verbatim: "–").foregroundStyle(Color(.secondaryText)), axis: nil) {
+        TextField(text: $text, selection: $selection, prompt: Text(verbatim: prompt).foregroundStyle(Color(.secondaryText)), axis: nil) {
             Text(verbatim: label)
         }
         .focused(focus, equals: id)
@@ -445,7 +451,7 @@ struct SetCell: View {
                     .strokeBorder(Color(.secondaryText), lineWidth: 1.5)
             }
         }
-        // Its name, not the "–" shown when it is empty.
+        // Its name, not the prompt shown when it is empty.
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityHint(Text("Double tap to change it."))
         .onChange(of: isFocused) { _, focused in

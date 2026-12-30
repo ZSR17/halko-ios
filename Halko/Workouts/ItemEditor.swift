@@ -19,9 +19,14 @@ struct ItemEditor<Grip: View>: View {
     // workout is being edited, asked again the next time.
     @State private var toFollowing: [SetField: Bool] = [:]
     @State private var asking: FollowingQuestion?
+    // Fixed reps or a range, as chosen here; nil: as the sets are planned.
+    @State private var rangeChosen: Bool?
+    // The most reps each set had before fixed reps were chosen, put back with the range.
+    @State private var droppedMaxReps: [UUID: Int] = [:]
     @State private var replacing = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.units) private var units
+    @ScaledMetric(relativeTo: .body) private var boxHeight: CGFloat = 44
 
     // A value typed on a set, that the following working sets do not have.
     private struct FollowingQuestion {
@@ -82,6 +87,9 @@ struct ItemEditor<Grip: View>: View {
                         .tag(ItemMode.perSet)
                 }
                 .pickerStyle(.segmented)
+                if type.metrics.contains(.reps) {
+                    repsChoice
+                }
                 if item.mode == .simple {
                     simpleFields
                 } else {
@@ -106,11 +114,11 @@ struct ItemEditor<Grip: View>: View {
             presenting: asking
         ) { question in
             Button("Yes, the next sets") {
-                toFollowing[question.field] = true
+                toFollowing[Self.followingKey(question.field)] = true
                 item.targets = PlannedSetEdits.settingFollowing(item.targets, question.field, to: question.value, after: question.set)
             }
             Button("No, this set only", role: .cancel) {
-                toFollowing[question.field] = false
+                toFollowing[Self.followingKey(question.field)] = false
             }
         } message: { question in
             Text(verbatim: questionMessage(question))
@@ -178,6 +186,118 @@ struct ItemEditor<Grip: View>: View {
         }
     }
 
+    // MARK: Reps
+
+    private var isRange: Bool {
+        type.metrics.contains(.reps) && (rangeChosen ?? PlannedSetEdits.hasRange(item.targets))
+    }
+
+    // One number of reps, or a range: from the least to the most.
+    @ViewBuilder
+    private var repsChoice: some View {
+        let title = Text("Repetitions")
+        let picker = Picker("Repetitions", selection: Binding { isRange } set: { chooseRange($0) }) {
+            Text("Fixed")
+                .tag(false)
+            Text("Range")
+                .tag(true)
+        }
+        .pickerStyle(.segmented)
+        if stacked {
+            VStack(alignment: .leading, spacing: 6) {
+                title
+                picker
+            }
+        } else {
+            HStack(spacing: 12) {
+                title
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                picker
+                    .frame(width: 204)
+            }
+        }
+    }
+
+    // Fixed keeps the least of each range. A range starts without the most, to be typed, or with the one it had.
+    private func chooseRange(_ range: Bool) {
+        focus.wrappedValue = nil
+        rangeChosen = range
+        var targets = item.targets
+        for (index, id) in item.setIDs.enumerated() where targets.indices.contains(index) {
+            if range {
+                let most = droppedMaxReps[id]
+                targets[index].maxReps = most.flatMap { $0 > (targets[index].reps ?? 0) ? $0 : nil }
+            } else {
+                droppedMaxReps[id] = targets[index].maxReps
+                targets[index].maxReps = nil
+            }
+        }
+        item.targets = targets
+    }
+
+    // The two boxes of a range, a dash between them; `titled`: under the title of the column, over the dash.
+    @ViewBuilder
+    private func rangeBoxes<Box: View>(titled: Bool, @ViewBuilder box: (SetField) -> Box) -> some View {
+        if stacked {
+            labeled(label(.reps)) {
+                HStack(spacing: 8) {
+                    box(.reps)
+                    dash
+                    box(.maxReps)
+                }
+            }
+        } else {
+            box(.reps)
+                .frame(maxWidth: .infinity)
+            if titled {
+                VStack(spacing: 4) {
+                    rangeTitle
+                        .font(.caption)
+                        .foregroundStyle(Color(.secondaryText))
+                    dash
+                }
+            } else {
+                dash
+            }
+            box(.maxReps)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private static var dashWidth: CGFloat {
+        8
+    }
+
+    private var dash: some View {
+        Text(verbatim: "–")
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color(.secondaryText))
+            .fixedSize()
+            .frame(width: Self.dashWidth)
+            .frame(minHeight: max(44, boxHeight))
+            .accessibilityHidden(true)
+    }
+
+    // Wider than the dash it is centered on: over the two boxes.
+    private var rangeTitle: some View {
+        label(.reps)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(width: Self.dashWidth)
+    }
+
+    // A box of a range left: the range put right. The range stays chosen while the most is being typed again.
+    private func settleRange(_ field: SetField, on set: Int?) {
+        guard isRange else { return }
+        rangeChosen = true
+        item.targets = PlannedSetEdits.settlingRange(item.targets, shown: shownTargets, after: field, at: set)
+    }
+
+    // The sets with the values left to work out.
+    private var shownTargets: [SetTarget] {
+        Warmups.filledIn(item.targets, type: type, equipment: exercise?.equipment ?? [], unit: fields.weightUnit)
+    }
+
     // MARK: Simple mode
 
     // One value for all the sets: their number, the measures of the type, the rest.
@@ -198,12 +318,22 @@ struct ItemEditor<Grip: View>: View {
                 }
             }
             ForEach(columns, id: \.self) { field in
-                labeled(label(field)) {
-                    box(field, label: label(field, long: true), value: first?[field], editing: .value(item.id, set: nil, field)) { value in
-                        item.targets = PlannedSetEdits.settingAll(item.targets, field, to: value)
+                if field == .reps && isRange {
+                    rangeBoxes(titled: true) { bound in
+                        simpleBox(bound, first: first)
+                    }
+                } else {
+                    labeled(label(field)) {
+                        simpleBox(field, first: first)
                     }
                 }
             }
+        }
+    }
+
+    private func simpleBox(_ field: SetField, first: SetTarget?) -> some View {
+        box(field, label: spoken(field), value: first?[field], editing: .value(item.id, set: nil, field)) { value in
+            item.targets = PlannedSetEdits.settingAll(item.targets, field, to: value)
         }
     }
 
@@ -211,15 +341,25 @@ struct ItemEditor<Grip: View>: View {
 
     // A row for each set: warm-up or number, its values, its rest.
     private var setTable: some View {
-        let shown = Warmups.filledIn(item.targets, type: type, equipment: exercise?.equipment ?? [], unit: fields.weightUnit)
+        let shown = shownTargets
         return VStack(spacing: 6) {
             if !stacked {
                 HStack(spacing: 6) {
                     Text("Set")
                         .frame(width: 44)
                     ForEach(columns, id: \.self) { field in
-                        label(field)
-                            .frame(maxWidth: .infinity)
+                        if field == .reps && isRange {
+                            Color.clear
+                                .frame(height: 0)
+                                .frame(maxWidth: .infinity)
+                            rangeTitle
+                            Color.clear
+                                .frame(height: 0)
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            label(field)
+                                .frame(maxWidth: .infinity)
+                        }
                     }
                 }
                 .font(.caption)
@@ -259,29 +399,18 @@ struct ItemEditor<Grip: View>: View {
 
     @ViewBuilder
     private func setRow(_ index: Int, id: UUID, shown: [SetTarget]) -> some View {
-        let target = item.targets[index]
-        let number = index + 1
         let kind = kindButton(index, id: id, shown: shown)
         let boxes = ForEach(columns, id: \.self) { field in
-            let spoken = String(localized: "Set \(number), \(label(field, long: true))")
-            let workedOut = PlannedSetEdits.isWorkedOut(target, field, type: type)
-            let valueBox = box(
-                field,
-                label: spoken,
-                value: shown[index][field],
-                workedOut: workedOut,
-                canWorkOut: PlannedSetEdits.canWorkOut(target, field, type: type),
-                set: index,
-                editing: .value(item.id, set: index, field)
-            ) { value in
-                item.targets = PlannedSetEdits.setting(item.targets, field, to: value, at: index)
-            }
-            if stacked {
+            if field == .reps && isRange {
+                rangeBoxes(titled: false) { bound in
+                    setBox(bound, on: index, shown: shown[index])
+                }
+            } else if stacked {
                 labeled(label(field)) {
-                    valueBox
+                    setBox(field, on: index, shown: shown[index])
                 }
             } else {
-                valueBox
+                setBox(field, on: index, shown: shown[index])
                     .frame(maxWidth: .infinity)
             }
         }
@@ -297,6 +426,27 @@ struct ItemEditor<Grip: View>: View {
                     .frame(width: 44)
                 boxes
             }
+        }
+    }
+
+    // `shown`: the set with the values left to work out.
+    private func setBox(_ field: SetField, on index: Int, shown: SetTarget) -> some View {
+        let target = item.targets[index]
+        let number = index + 1
+        // The most reps of a warm-up follow the first working set, unless typed in.
+        let workedOut = field == .maxReps
+            ? target.maxReps == nil && shown.maxReps != nil
+            : PlannedSetEdits.isWorkedOut(target, field, type: type)
+        return box(
+            field,
+            label: String(localized: "Set \(number), \(spoken(field))"),
+            value: shown[field],
+            workedOut: workedOut,
+            canWorkOut: PlannedSetEdits.canWorkOut(target, field, type: type),
+            set: index,
+            editing: .value(item.id, set: index, field)
+        ) { value in
+            item.targets = PlannedSetEdits.setting(item.targets, field, to: value, at: index)
         }
     }
 
@@ -392,7 +542,7 @@ struct ItemEditor<Grip: View>: View {
     }
 
     // A rest opens wheels, the other values the keyboard (a time typed like a timer keypad). `set`: the one the box is
-    // for, none in simple mode.
+    // for, none in simple mode. The most reps of a range can be left out: its box says "max" on a working set.
     @ViewBuilder
     private func box(
         _ field: SetField,
@@ -423,28 +573,43 @@ struct ItemEditor<Grip: View>: View {
                 keyboard: field == .weight || field == .distance ? .decimalPad : .numberPad,
                 isTime: field == .duration,
                 workedOut: workedOut,
-                canWorkOut: canWorkOut,
+                canWorkOut: canWorkOut || field == .maxReps,
+                prompt: field == .maxReps ? maxRepsPrompt(set) : "–",
                 focus: focus,
                 field: editing,
                 end: { start in
+                    if field == .reps || field == .maxReps {
+                        settleRange(field, on: set)
+                    }
                     if let set {
                         typed(field, on: set, from: start)
                     }
-                },
-                commit: commit
-            )
+                }
+            ) { value in
+                if field == .maxReps {
+                    rangeChosen = true
+                }
+                commit(value)
+            }
         }
+    }
+
+    private func maxRepsPrompt(_ set: Int?) -> String {
+        if let set, item.targets.indices.contains(set), item.targets[set].kind == .warmup {
+            return ""
+        }
+        return String(localized: "max")
     }
 
     // MARK: Following sets
 
     // A value typed on a set, its box left: it goes to the following working sets that do not have it, as chosen
-    // the first time it is asked for this value of the exercise.
+    // the first time it is asked for this value of the exercise; once for the two numbers of a range.
     private func typed(_ field: SetField, on set: Int, from start: Double?) {
         guard item.targets.indices.contains(set), let value = item.targets[set][field], value != start else { return }
         let sets = PlannedSetEdits.following(item.targets, field, after: set, differingFrom: value)
         guard !sets.isEmpty else { return }
-        switch toFollowing[field] {
+        switch toFollowing[Self.followingKey(field)] {
         case true?:
             item.targets = PlannedSetEdits.settingFollowing(item.targets, field, to: value, after: set)
         case false?:
@@ -454,6 +619,10 @@ struct ItemEditor<Grip: View>: View {
             focus.wrappedValue = nil
             asking = FollowingQuestion(field: field, value: value, set: set, sets: sets)
         }
+    }
+
+    private static func followingKey(_ field: SetField) -> SetField {
+        field == .maxReps ? .reps : field
     }
 
     // "Put 16 kg on the next sets?"
@@ -475,7 +644,7 @@ struct ItemEditor<Grip: View>: View {
             measured(Measurement(value: value / fields.weightUnit.grams, unit: fields.weightUnit == .kg ? UnitMass.kilograms : .pounds))
         case .distance:
             measured(Measurement(value: value / FieldText.metres(fields.distanceUnit), unit: fields.distanceUnit == .km ? UnitLength.kilometers : .miles))
-        case .reps:
+        case .reps, .maxReps:
             String(localized: "\(Int(value.rounded())) reps")
         case .duration, .rest:
             fields.text(value, of: field)
@@ -524,6 +693,17 @@ struct ItemEditor<Grip: View>: View {
     // The title of a column: "kg", "Reps", "Time/side", "Rest"…
     private func label(_ field: SetField) -> Text {
         Text(verbatim: label(field, long: false))
+    }
+
+    // As VoiceOver reads a box: each of the two of a range says which it is.
+    private func spoken(_ field: SetField) -> String {
+        let title = label(field, long: true)
+        guard isRange else { return title }
+        return switch field {
+        case .reps: String(localized: "\(title), minimum")
+        case .maxReps: String(localized: "\(title), maximum")
+        default: title
+        }
     }
 
     // `long`: as VoiceOver reads it, the units in words.

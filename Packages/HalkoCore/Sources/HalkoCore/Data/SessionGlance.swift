@@ -25,9 +25,10 @@ extension ModelContext {
         guard plan.steps.indices.contains(state.cursor), !plan.steps.allSatisfy({ logged[plan.key($0)] != nil }) else { return nil }
         let step = plan.steps[state.cursor]
         let item = plan.items[step.item]
-        let values = try logged[plan.key(step)].map(SetValues.init) ?? state.edits[plan.key(step)] ?? plan.proposed(
+        let values = try logged[plan.key(step)].map(SetValues.init) ?? plan.values(
             step.item,
             set: step.set,
+            edit: state.edits[plan.key(step)],
             previous: previousPerformance(of: item.exerciseID, excluding: state.sessionID),
             unit: unit
         )

@@ -73,7 +73,7 @@ extension ModelContext {
     }
 
     // The exercises added during the session put in its workout, where they were done among its exercises, planned
-    // with the sets done.
+    // with the sets done, and the range of reps they were done with, from the plan of another workout.
     public func keepAddedExercises(of session: Session, now: Date = .now) throws {
         guard let workoutID = session.workoutID,
               let workout = try fetch(FetchDescriptor(predicate: #Predicate<Workout> { !$0.removed && $0.id == workoutID })).first else {
@@ -99,8 +99,15 @@ extension ModelContext {
             let sets = sets.sorted { $0.setIndex < $1.setIndex }
             let type = exercises[sets[0].exerciseID]?.exerciseType ?? .weightReps
             let restS = PlannedSetEdits.defaultTargets(type, unit: .kg)[0].restS
+            let range = try exercises[sets[0].exerciseID]
+                .flatMap { try startingItem(for: $0, unit: .kg).targets.first(where: { $0.kind != .warmup })?.repRange }
             let targets = sets.map { set in
-                SetTarget(kind: set.kind, reps: set.reps, weightG: set.weightG, durationS: set.durationS, distanceM: set.distanceM, restS: restS)
+                var target = SetTarget(kind: set.kind, reps: set.reps, weightG: set.weightG, durationS: set.durationS, distanceM: set.distanceM, restS: restS)
+                if let range, set.kind != .warmup {
+                    target.reps = range.lowerBound
+                    target.maxReps = range.upperBound
+                }
+                return target
             }
             let identical = targets.allSatisfy { $0.kind == .normal && $0 == targets[0] }
             let item = WorkoutItem(id: itemID, createdAt: now, updatedAt: now, workoutID: workoutID, exerciseID: sets[0].exerciseID,

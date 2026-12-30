@@ -1090,6 +1090,16 @@
           }
         }
       }
+    },
+    "%@ reps" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ réps"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

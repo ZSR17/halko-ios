@@ -55,4 +55,22 @@ struct WarmupsTests {
         #expect(DistanceUnit.preferred(for: Locale(identifier: "en_GB")) == .mi)
         #expect(DistanceUnit.preferred(for: Locale(identifier: "fr_FR")) == .km)
     }
+
+    @Test("With a range on the first working set, the warm-ups get theirs, in proportion; those typed in are kept")
+    func ranges() {
+        var ranged = work
+        ranged.reps = 8
+        ranged.maxReps = 10
+        let shown = Warmups.filledIn([warmup, warmup, ranged], type: .weightReps, equipment: ["barbell"], unit: .kg)
+        #expect(shown.map(\.repRange) == [10...12, 2...3, 8...10])
+        var typedIn = warmup
+        typedIn.reps = 6
+        typedIn.maxReps = 9
+        #expect(Warmups.filledIn([typedIn, ranged], type: .weightReps, equipment: ["barbell"], unit: .kg)[0].repRange == 6...9)
+        // Reps typed in without the most: worked out from them, for body weight exercises too.
+        let bodyweight = [SetTarget(kind: .warmup, reps: 4), SetTarget(kind: .normal, reps: 8, maxReps: 10)]
+        #expect(Warmups.filledIn(bodyweight, type: .bodyweightReps, equipment: [], unit: .kg)[0].repRange == 4...5)
+        // The first working set without a range: none.
+        #expect(Warmups.filledIn([warmup, work, ranged], type: .weightReps, equipment: ["barbell"], unit: .kg)[0].maxReps == nil)
+    }
 }

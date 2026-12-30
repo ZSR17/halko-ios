@@ -305,4 +305,50 @@ struct WorkoutEditingTests {
         #expect(fresh.targets == PlannedSetEdits.defaultTargets(.weightReps, unit: .kg))
         #expect(PlannedSetEdits.defaultTargets(.weightReps, unit: .lb)[0].weightG == WeightUnit.lb.nice(20_000))
     }
+
+    @Test("A range is put right once one of its boxes is left")
+    func settlingRange() {
+        let settled = { (reps: Int, maxReps: Int, field: SetField) -> [Int?] in
+            let targets = [SetTarget(kind: .normal, reps: reps, maxReps: maxReps)]
+            let changed = PlannedSetEdits.settlingRange(targets, shown: targets, after: field, at: 0)[0]
+            return [changed.reps, changed.maxReps]
+        }
+        #expect(settled(8, 10, .reps) == [8, 10])
+        // The least reaching the most: the most to type again.
+        #expect(settled(12, 10, .reps) == [12, nil])
+        #expect(settled(10, 10, .reps) == [10, nil])
+        // The most below the least: they change places.
+        #expect(settled(8, 6, .maxReps) == [6, 8])
+        #expect(settled(8, 8, .maxReps) == [8, nil])
+        // A warm-up worked out: against the reps it shows.
+        let warmup = [SetTarget(kind: .warmup, maxReps: 6)]
+        let shown = [SetTarget(kind: .warmup, reps: 10, maxReps: 12)]
+        let changed = PlannedSetEdits.settlingRange(warmup, shown: shown, after: .maxReps, at: 0)
+        #expect(changed == [SetTarget(kind: .warmup, reps: 6, maxReps: 10)])
+    }
+
+    @Test("The numbers of a range go to the following sets they make a range with")
+    func followingRange() {
+        let targets = [8, 8, 12].map { SetTarget(kind: .normal, reps: $0) }
+        let typed = PlannedSetEdits.setting(targets, .maxReps, to: 10, at: 0)
+        #expect(PlannedSetEdits.hasRange(typed))
+        #expect(!PlannedSetEdits.hasRange(targets))
+        let followed = PlannedSetEdits.settingFollowing(typed, .maxReps, to: 10, after: 0)
+        #expect(followed.map(\.maxReps) == [10, 10, nil])
+        // The least reaching the most of a following set.
+        #expect(PlannedSetEdits.settingFollowing(followed, .reps, to: 11, after: 0).map(\.maxReps) == [10, nil, nil])
+    }
+
+    @Test("Saves a range from the least to the most, even with its box still typed in")
+    func savingRange() throws {
+        var draft = draft
+        draft.items[0].targets = [
+            SetTarget(kind: .normal, reps: 8, maxReps: 10),
+            SetTarget(kind: .normal, reps: 8, maxReps: 6),
+            SetTarget(kind: .normal, reps: 8, maxReps: 8),
+        ]
+        try context.saveWorkout(workout, with: draft)
+        #expect(items[0].targets.map(\.reps) == [8, 6, 8])
+        #expect(items[0].targets.map(\.maxReps) == [10, 8, nil])
+    }
 }

@@ -25,7 +25,7 @@ public struct FieldText: Sendable {
     public func text(_ value: Double?, of field: SetField) -> String {
         guard let value else { return "" }
         return switch field {
-        case .reps: Int(value.rounded()).formatted(.number.grouping(.never).locale(locale))
+        case .reps, .maxReps: Int(value.rounded()).formatted(.number.grouping(.never).locale(locale))
         case .weight: decimal(value / weightUnit.grams)
         case .distance: decimal(value / Self.metres(distanceUnit))
         case .duration, .rest: Self.clock(Int(value.rounded()))
@@ -68,6 +68,7 @@ public struct FieldText: Sendable {
     public func value(_ text: String, of field: SetField) -> Double? {
         switch field {
         case .reps: Self.count(text).map(Double.init)
+        case .maxReps: Self.count(text).flatMap { $0 > 0 ? Double($0) : nil }
         case .weight: decimal(text).map { ($0 * weightUnit.grams).rounded() }
         case .distance: decimal(text).map { ($0 * Self.metres(distanceUnit)).rounded() }
         case .duration, .rest: Self.seconds(text).map(Double.init)
@@ -79,7 +80,7 @@ public struct FieldText: Sendable {
     public func increment(of field: SetField) -> Double {
         switch field {
         case .weight: weightUnit == .kg ? 500 : weightUnit.grams
-        case .reps: 1
+        case .reps, .maxReps: 1
         case .duration, .rest: 1
         case .distance: distanceUnit == .km ? 10 : 16.09344
         }

@@ -40,13 +40,37 @@ public enum Warmups {
     }
 
     // `targets` with the warm-up values left to work out filled in from the first working set, or from `workingG`
-    // (the weight of the working sets of the day, in a session).
+    // (the weight of the working sets of the day, in a session). With a range of reps on the first working set, the
+    // warm-ups get theirs too.
     public static func filledIn(
         _ targets: [SetTarget],
         type: ExerciseType,
         equipment: [String],
         unit: WeightUnit,
         workingG: Int? = nil
+    ) -> [SetTarget] {
+        withRanges(workedOut(targets, type: type, equipment: equipment, unit: unit, workingG: workingG))
+    }
+
+    // The most reps left to work out: in the proportion of the range of the first working set, one more rep at least
+    // (8 to 10: 10 to 12, then 2 to 3).
+    private static func withRanges(_ targets: [SetTarget]) -> [SetTarget] {
+        guard let range = targets.first(where: { $0.kind != .warmup })?.repRange, range.lowerBound > 0 else { return targets }
+        return targets.map { target in
+            guard target.kind == .warmup, let reps = target.reps, target.repRange == nil else { return target }
+            var ranged = target
+            ranged.maxReps = max(reps + 1, reps * range.upperBound / range.lowerBound)
+            return ranged
+        }
+    }
+
+    // The weight and reps left to work out.
+    private static func workedOut(
+        _ targets: [SetTarget],
+        type: ExerciseType,
+        equipment: [String],
+        unit: WeightUnit,
+        workingG: Int?
     ) -> [SetTarget] {
         let count = targets.count(where: { $0.kind == .warmup })
         guard count > 0, weighted.contains(type),

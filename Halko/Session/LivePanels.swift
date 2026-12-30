@@ -284,15 +284,15 @@ private struct SetContent: View {
             layout {
                 ForEach(fields, id: \.self) { field in
                     ValueStepper(
-                        title: table.columnTitle(field, item: step.item, long: true),
-                        unit: table.columnTitle(field, item: step.item, long: false),
+                        title: table.valueTitle(field, item: step.item, set: step.set, long: true),
+                        unit: table.valueTitle(field, item: step.item, set: step.set, long: false),
                         value: draft[field],
                         field: field,
                         fields: table.fields
                     ) { value in
                         var edited = draft
                         edited[field] = value
-                        actions.edit(table.plan.key(step), edited)
+                        actions.edit(table.plan.key(step), table.keepingRange(edited, item: step.item, set: step.set, repsTyped: field == .reps))
                     }
                 }
             }
@@ -408,7 +408,7 @@ private struct ValueStepper: View {
         switch field {
         case .weight: "\(fields.text(increment, of: .weight)) \((fields.weightUnit == .kg ? UnitMass.kilograms : UnitMass.pounds).symbol)"
         case .distance: "\(fields.text(increment, of: .distance)) \((fields.distanceUnit == .km ? UnitLength.kilometers : UnitLength.miles).symbol)"
-        case .reps: "1"
+        case .reps, .maxReps: "1"
         case .duration, .rest: "\(Int(increment)) \(UnitDuration.seconds.symbol)"
         }
     }

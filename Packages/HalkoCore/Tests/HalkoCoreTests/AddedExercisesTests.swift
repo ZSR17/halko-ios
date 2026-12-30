@@ -98,4 +98,23 @@ struct AddedExercisesTests {
         #expect(kept[1].targets.map(\.reps) == [12])
         #expect(try context.addedExercises(of: finished).isEmpty)
     }
+
+    @Test("An exercise added with the range of another workout is kept with it")
+    func keepingRange() throws {
+        let other = Workout(name: "Push B", position: 1)
+        context.insert(other)
+        let ranged = SetTarget(kind: .normal, reps: 8, maxReps: 10, weightG: 14_000, restS: 60)
+        context.insert(WorkoutItem(workoutID: other.id, exerciseID: "fly", position: 0, targets: [ranged]))
+        try context.save()
+        var state = try context.startSession(of: workout, now: start)
+        try context.addExercises(&state, [fly], after: 0, unit: .kg)
+        let step = try #require(state.livePlan.stepIndex(item: 1, set: 0))
+        try context.logSet(&state, step: step, values: SetValues(reps: 9, weightG: 16_000), now: start + 60)
+        let finished = try #require(try context.finishSession(state, now: start + 600))
+        try context.keepAddedExercises(of: finished, now: start + 700)
+        let id = workout.id
+        let kept = try context.fetch(FetchDescriptor(predicate: #Predicate<WorkoutItem> { $0.workoutID == id && $0.exerciseID == "fly" }))
+        #expect(kept.first?.targets.map(\.repRange) == [8...10])
+        #expect(kept.first?.targets.map(\.weightG) == [16_000])
+    }
 }
