@@ -553,7 +553,12 @@ private struct SetPage: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
-                CrownBoxes(table: table, item: step.item, values: table.draft(step), change: edit)
+                let draft = table.draft(step)
+                CrownBoxes(table: table, step: step, values: draft) { field, value in
+                    var changed = draft
+                    changed[field] = value
+                    edit(table.keepingRange(changed, item: step.item, set: step.set, repsTyped: field == .reps))
+                }
                 Spacer(minLength: 4)
                 if table.canUseTimer(step) {
                     HStack(spacing: 6) {
@@ -616,28 +621,28 @@ private struct SetPage: View {
 // A box for each value of a set, the one chosen set with the Digital Crown.
 private struct CrownBoxes: View {
     let table: LiveTable
-    let item: Int
+    let step: LiveStep
     let values: SetValues
-    let change: (SetValues) -> Void
+    let change: (SetField, Double) -> Void
     @State private var chosen: SetField?
     @State private var crown = 0.0
     @FocusState private var crownHeld: Bool
 
     var body: some View {
-        let fields = table.metrics(item)
+        let fields = table.metrics(step.item)
         let field = chosen ?? fields[0]
         HStack(spacing: 6) {
             ForEach(fields, id: \.self) { box in
                 ValueBox(
-                    title: table.columnTitle(box, item: item, long: true),
-                    unit: table.columnTitle(box, item: item, long: false),
+                    title: table.valueTitle(box, item: step.item, set: step.set, long: true),
+                    unit: table.valueTitle(box, item: step.item, set: step.set, long: false),
                     text: text(box),
                     isChosen: box == field
                 ) {
                     chosen = box
                     crownHeld = true
                 } adjust: { direction in
-                    change(box, to: max(0, (values[box] ?? 0) + direction * table.fields.increment(of: box)))
+                    change(box, max(0, (values[box] ?? 0) + direction * table.fields.increment(of: box)))
                 }
             }
         }
@@ -659,7 +664,7 @@ private struct CrownBoxes: View {
             if abs(value - old) > crownSteps(field) / 2 {
                 crown = old
             } else {
-                change(field, to: value.rounded() * table.fields.increment(of: field))
+                change(field, value.rounded() * table.fields.increment(of: field))
             }
         }
         .task {
@@ -671,7 +676,7 @@ private struct CrownBoxes: View {
     private static func limit(_ field: SetField) -> Double {
         switch field {
         case .weight: 500_000
-        case .reps: 999
+        case .reps, .maxReps: 999
         case .duration, .rest: 7200
         case .distance: 100_000
         }
@@ -687,12 +692,6 @@ private struct CrownBoxes: View {
 
     private func text(_ field: SetField) -> String {
         values[field].map { table.fields.steadyText($0, of: field) } ?? "–"
-    }
-
-    private func change(_ field: SetField, to value: Double) {
-        var changed = values
-        changed[field] = value
-        change(changed)
     }
 }
 
@@ -794,7 +793,7 @@ private struct SetRow: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(Text(verbatim: table.spokenNumber(item, set: set)))
-            Text(verbatim: table.setText(item, values: table.values(item, set: set), unit: true))
+            Text(verbatim: table.setText(item, values: table.values(item, set: set), range: table.openRange(item, set: set), unit: true))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -831,11 +830,13 @@ private struct SetEditPage: View {
     let confirm: (SetValues) -> Void
     let deleteSet: () -> Void
     let deleteExercise: () -> Void
+    // The values changed here; without the reps while those of a range were not.
     @State private var values: SetValues?
     @State private var confirmingLastSet = false
 
     var body: some View {
-        let shown = values ?? table.values(step.item, set: step.set)
+        let shown = values.map { table.values(step.item, set: step.set, edit: $0) } ?? table.values(step.item, set: step.set)
+        let repsTyped = values?.reps != nil
         FullPage {
             VStack(spacing: 2) {
                 Text(verbatim: table.name(step.item))
@@ -855,10 +856,14 @@ private struct SetEditPage: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
-                CrownBoxes(table: table, item: step.item, values: shown) { values = $0 }
+                CrownBoxes(table: table, step: step, values: shown) { field, value in
+                    var changed = shown
+                    changed[field] = value
+                    values = table.keepingRange(changed, item: step.item, set: step.set, repsTyped: repsTyped || field == .reps)
+                }
                 Spacer(minLength: 4)
                 Button {
-                    confirm(shown)
+                    confirm(table.keepingRange(shown, item: step.item, set: step.set, repsTyped: repsTyped))
                 } label: {
                     Text(isDone ? "Save" : "Do now")
                         .font(.headline)

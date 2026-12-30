@@ -36,14 +36,39 @@ struct LiveTable {
         return count > 0 && (0..<count).allSatisfy { logged[LivePlan.key(plan.items[item].itemID, $0)] != nil }
     }
 
-    // What a set not done is offered with: last time's values or the plan.
-    func proposed(_ item: Int, set: Int) -> SetValues {
-        plan.proposed(item, set: set, previous: previous[plan.items[item].exerciseID] ?? [:], unit: fields.weightUnit)
+    // The values of a set not done: those typed on it (`edit`), else those it is offered with, last time's or the plan.
+    func values(_ item: Int, set: Int, edit: SetValues?) -> SetValues {
+        plan.values(item, set: set, edit: edit, previous: previous[plan.items[item].exerciseID] ?? [:], unit: fields.weightUnit)
+    }
+
+    // The reps to aim for in a set planned with a range.
+    func repRange(_ item: Int, set: Int) -> ClosedRange<Int>? {
+        plan.repRange(item, set: set, unit: fields.weightUnit)
+    }
+
+    // The range a set shows in place of its reps, until they are typed or the set is done.
+    func openRange(_ item: Int, set: Int) -> ClosedRange<Int>? {
+        let key = LivePlan.key(plan.items[item].itemID, set)
+        guard logged[key] == nil, edits[key]?.reps == nil else { return nil }
+        return repRange(item, set: set)
+    }
+
+    // `values` as they are kept while a set is changed: without its reps as long as it shows a range and they were not
+    // typed.
+    func keepingRange(_ values: SetValues, item: Int, set: Int, repsTyped: Bool) -> SetValues {
+        guard !repsTyped, openRange(item, set: set) != nil else { return values }
+        var kept = values
+        kept.reps = nil
+        return kept
     }
 
     // What the current set is validated with: typed, else its values when done, else what it is offered with.
     func draft(_ step: LiveStep) -> SetValues {
-        edits[plan.key(step)] ?? logged[plan.key(step)].map(SetValues.init) ?? proposed(step.item, set: step.set)
+        let key = plan.key(step)
+        if edits[key] == nil, let log = logged[key] {
+            return SetValues(log)
+        }
+        return values(step.item, set: step.set, edit: edits[key])
     }
 
     // The values a set shows: done, typed, or offered. A value typed on a set stays on it.
@@ -52,7 +77,7 @@ struct LiveTable {
         if let log = logged[key] {
             return SetValues(log)
         }
-        return edits[key] ?? proposed(item, set: set)
+        return values(item, set: set, edit: edits[key])
     }
 
     // "2" for the second working set, "W" for a warm-up.
@@ -84,9 +109,16 @@ struct LiveTable {
         }
     }
 
-    // A set as on the page of a workout: "80 × 8"; with its unit, alone: "80 kg × 8".
-    func setText(_ item: Int, values: SetValues, unit: Bool = false) -> String {
-        let target = SetTarget(kind: .normal, reps: values.reps, weightG: values.weightG, durationS: values.durationS, distanceM: values.distanceM)
+    // A set as on the page of a workout: "80 × 8"; with its unit, alone: "80 kg × 8". `range`: in place of its reps.
+    func setText(_ item: Int, values: SetValues, range: ClosedRange<Int>? = nil, unit: Bool = false) -> String {
+        let target = SetTarget(
+            kind: .normal,
+            reps: range?.lowerBound ?? values.reps,
+            maxReps: range?.upperBound,
+            weightG: values.weightG,
+            durationS: values.durationS,
+            distanceM: values.distanceM
+        )
         return text.set(target, type: plan.items[item].exerciseType, unit: unit)
     }
 
@@ -118,6 +150,13 @@ struct LiveTable {
 
     func columnTitle(_ field: SetField, item: Int, long: Bool) -> String {
         fields.columnTitle(field, type: plan.items[item].exerciseType, perSide: plan.items[item].unilateral, long: long)
+    }
+
+    // Under a value of the set to do: the title of its column, with the reps to aim for ("Reps · 8–10").
+    func valueTitle(_ field: SetField, item: Int, set: Int, long: Bool) -> String {
+        let title = columnTitle(field, item: item, long: long)
+        guard field == .reps, let range = repRange(item, set: set) else { return title }
+        return "\(title) · \(SetsText.range(range))"
     }
 }
 

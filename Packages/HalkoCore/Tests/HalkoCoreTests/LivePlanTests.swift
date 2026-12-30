@@ -75,4 +75,20 @@ struct LivePlanTests {
         #expect(setVolumeG(type: .weightReps, values: values, unilateral: true) == 400_000)
         #expect(setVolumeG(type: .assistedBodyweight, values: values, unilateral: false) == 0)
     }
+
+    @Test("A range: last time's reps, else its least; a set changed without its reps takes those too")
+    func rangeValues() {
+        let ranged = SetTarget(kind: .normal, reps: 8, maxReps: 10, weightG: 80_000)
+        let plan = LivePlan(items: [item("a", targets: [SetTarget(kind: .warmup), ranged, ranged])])
+        #expect(plan.repRange(0, set: 1, unit: .kg) == 8...10)
+        #expect(plan.repRange(0, set: 0, unit: .kg) == 5...6)
+        let previous = [1: SetValues(reps: 9, weightG: 80_000)]
+        #expect(plan.proposed(0, set: 1, previous: previous, unit: .kg) == SetValues(reps: 9, weightG: 80_000))
+        #expect(plan.proposed(0, set: 2, previous: previous, unit: .kg) == SetValues(reps: 8, weightG: 80_000))
+        let heavier = SetValues(weightG: 82_500)
+        #expect(plan.values(0, set: 1, edit: heavier, previous: previous, unit: .kg) == SetValues(reps: 9, weightG: 82_500))
+        let typed = SetValues(reps: 10, weightG: 82_500)
+        #expect(plan.values(0, set: 1, edit: typed, previous: previous, unit: .kg) == typed)
+        #expect(LivePlan(items: [item("b")]).repRange(0, set: 0, unit: .kg) == nil)
+    }
 }

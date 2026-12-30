@@ -67,6 +67,14 @@ struct SyncRowTests {
         #expect(try sameJSON(roundTrip(Self.setLogJSON, as: SetLog.self), Self.setLogJSON))
     }
 
+    @Test("Keeps a range of reps, and leaves it out of the JSON of a set without one")
+    func repRange() throws {
+        let ranged = Self.workoutItemJSON.replacingOccurrences(of: #""reps":5"#, with: #""reps":5,"maxReps":8"#)
+        #expect(ranged != Self.workoutItemJSON)
+        #expect(try sameJSON(roundTrip(ranged, as: WorkoutItem.self), ranged))
+        #expect(try !roundTrip(Self.workoutItemJSON, as: WorkoutItem.self).contains("maxReps"))
+    }
+
     @Test("Leaves the absent measures of a set out of the JSON")
     func absentMeasures() throws {
         let json = try roundTrip(Self.setLogJSON, as: SetLog.self)

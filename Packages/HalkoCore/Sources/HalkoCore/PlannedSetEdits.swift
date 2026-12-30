@@ -3,9 +3,9 @@ import Foundation
 // Changes to the planned sets of an exercise of a workout being edited, as the editor of the website makes them
 // (`client/src/lib/targets.ts`).
 
-// A value of a planned set: a measure of its type, or the rest after it.
+// A value of a planned set: a measure of its type, the most reps of a range, or the rest after it.
 public enum SetField: Hashable, Sendable {
-    case reps, weight, duration, distance, rest
+    case reps, maxReps, weight, duration, distance, rest
 
     public init(_ metric: Metric) {
         self = switch metric {
@@ -23,6 +23,7 @@ extension SetTarget {
         get {
             switch field {
             case .reps: reps.map(Double.init)
+            case .maxReps: maxReps.map(Double.init)
             case .weight: weightG.map(Double.init)
             case .duration: durationS
             case .distance: distanceM
@@ -32,6 +33,7 @@ extension SetTarget {
         set {
             switch field {
             case .reps: reps = newValue.map { Int($0.rounded()) }
+            case .maxReps: maxReps = newValue.map { Int($0.rounded()) }
             case .weight: weightG = newValue.map { Int($0.rounded()) }
             case .duration: durationS = newValue
             case .distance: distanceM = newValue
@@ -91,10 +93,14 @@ public enum PlannedSetEdits {
     }
 
     // The working sets after working set `index` whose value is not `value`: those it can go to, up or down. None
-    // for a warm-up, worked out from the working sets, nor for the rest, each set's own.
+    // for a warm-up, worked out from the working sets, nor for the rest, each set's own; the most reps of a range do
+    // not go to a set that starts from as many or more.
     public static func following(_ targets: [SetTarget], _ field: SetField, after index: Int, differingFrom value: Double) -> [Int] {
         guard field != .rest, targets.indices.contains(index), targets[index].kind != .warmup else { return [] }
-        return targets.indices.filter { $0 > index && targets[$0].kind != .warmup && targets[$0][field] != value }
+        return targets.indices.filter { set in
+            guard set > index, targets[set].kind != .warmup, targets[set][field] != value else { return false }
+            return field != .maxReps || value > Double(targets[set].reps ?? 0)
+        }
     }
 
     // `value` on those working sets after set `index`.
@@ -102,8 +108,48 @@ public enum PlannedSetEdits {
         var changed = targets
         for set in following(targets, field, after: index, differingFrom: value) {
             changed[set][field] = value
+            // The most reps are left to type again once the least reach them.
+            if let reps = changed[set].reps, let maxReps = changed[set].maxReps, maxReps <= reps {
+                changed[set].maxReps = nil
+            }
         }
         return changed
+    }
+
+    // Whether some set plans a range of reps.
+    public static func hasRange(_ targets: [SetTarget]) -> Bool {
+        targets.contains { $0.maxReps != nil }
+    }
+
+    // The ranges put right once the box of the least reps (`field` .reps) or of the most (.maxReps) is left, on set
+    // `index` or on every set (nil). The least reaching the most: the most is left to type again. The most below the
+    // least: the two change places. The same number twice: that number alone. `shown`: the sets as shown.
+    public static func settlingRange(_ targets: [SetTarget], shown: [SetTarget], after field: SetField, at index: Int?) -> [SetTarget] {
+        var changed = targets
+        for set in targets.indices where index == nil || set == index {
+            guard shown.indices.contains(set), let least = shown[set].reps, let most = targets[set].maxReps, most <= least else { continue }
+            if field == .maxReps && most < least {
+                changed[set].reps = most
+                changed[set].maxReps = least
+            } else {
+                changed[set].maxReps = nil
+            }
+        }
+        return changed
+    }
+
+    // As it is saved, even from a box still typed in: a range from the least to the most, and one number alone in `reps`.
+    static func settled(_ target: SetTarget) -> SetTarget {
+        guard let most = target.maxReps else { return target }
+        var settled = target
+        if let least = target.reps {
+            settled.reps = min(least, most)
+            settled.maxReps = least == most ? nil : max(least, most)
+        } else if target.kind != .warmup {
+            settled.reps = most
+            settled.maxReps = nil
+        }
+        return settled
     }
 
     // A set like the last one shown (its warm-up values filled in), as a working set.
@@ -127,6 +173,7 @@ public enum PlannedSetEdits {
                 changed[index].weightG = nil
                 if type == .weightReps {
                     changed[index].reps = nil
+                    changed[index].maxReps = nil
                 }
             }
         }

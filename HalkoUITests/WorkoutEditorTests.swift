@@ -118,6 +118,36 @@ final class WorkoutEditorTests: XCTestCase {
         XCTAssertEqual(reps(6).value as? String, "8")
     }
 
+    // A range of reps instead of one number, typed in two boxes; the warm-ups follow.
+    @MainActor
+    func testRepRange() throws {
+        let app = launch(language: "en", locale: "en_GB")
+        app.openWorkoutEditor()
+        app.buttons["Range"].firstMatch.tap()
+        let least = { (set: Int) in app.textFields["Set \(set), Reps, minimum"] }
+        let most = { (set: Int) in app.textFields["Set \(set), Reps, maximum"] }
+        XCTAssertTrue(most(5).waitForExistence(timeout: 5))
+        XCTAssertEqual(least(5).value as? String, "8")
+        try app.auditScreen()
+        snap("Edit workout › Rep range")
+
+        most(5).tap()
+        most(5).typeText("10")
+        app.textFields["Set 5, kilograms"].tap()
+        let question = app.alerts["Put 10 reps on the next sets?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        question.buttons["Yes, the next sets"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(most(8).value as? String, "10")
+        XCTAssertEqual(least(1).value as? String, "10")
+        XCTAssertEqual(most(1).value as? String, "12")
+        snap("Edit workout › Rep range, filled in")
+
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.navigationBars["Push A"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element(containing: "4 × 8–10 · 80 kg").waitForExistence(timeout: 5))
+    }
+
     // An exercise this device does not have: said so on the page; replaced while editing, with its sets.
     @MainActor
     func testMissingExercise() throws {

@@ -35,6 +35,11 @@ struct WorkoutPageTests {
         #expect(pyramid.rest == 150)
         #expect(!pyramid.workedOut)
 
+        var ranged = working
+        ranged.maxReps = 10
+        #expect(!PlannedSets([working, ranged], type: .weightReps, equipment: [], unit: .kg).alike)
+        #expect(PlannedSets([ranged, ranged], type: .weightReps, equipment: [], unit: .kg).alike)
+
         var shorterRest = working
         shorterRest.restS = 90
         #expect(PlannedSets([working, shorterRest], type: .weightReps, equipment: [], unit: .kg).rest == nil)

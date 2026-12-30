@@ -182,6 +182,20 @@ struct LiveSessionTests {
         #expect(items[1].targets[0].weightG == 12_000)
     }
 
+    @Test("Finishing keeps the range of reps planned, whatever the reps done, and takes the weight")
+    func finishingRange() throws {
+        let ranged = SetTarget(kind: .normal, reps: 8, maxReps: 10, weightG: 80_000, restS: 150)
+        items[0].targets = [ranged, ranged]
+        try context.save()
+        var state = try context.startSession(of: workout, now: start)
+        try context.logSet(&state, step: 0, values: SetValues(reps: 10, weightG: 82_500), now: start + 60)
+        try context.logSet(&state, step: 1, values: SetValues(reps: 9, weightG: 82_500), now: start + 300)
+        _ = try context.finishSession(state, now: start + 900)
+        #expect(items[0].mode == .simple)
+        #expect(items[0].targets.map(\.repRange) == [8...10, 8...10])
+        #expect(items[0].targets.map(\.weightG) == [82_500, 82_500])
+    }
+
     @Test("Finishing without a set done removes the session")
     func finishingEmpty() throws {
         let state = try context.startSession(of: workout, now: start)

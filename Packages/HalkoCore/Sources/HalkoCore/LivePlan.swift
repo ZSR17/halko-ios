@@ -21,7 +21,7 @@ public struct SetValues: Codable, Hashable, Sendable {
         self.init(reps: set.reps, weightG: set.weightG, durationS: set.durationS, distanceM: set.distanceM)
     }
 
-    // A measure; nothing for the rest.
+    // A measure; nothing for the rest, nor for the most reps, which are only planned.
     public subscript(field: SetField) -> Double? {
         get {
             switch field {
@@ -29,7 +29,7 @@ public struct SetValues: Codable, Hashable, Sendable {
             case .weight: weightG.map(Double.init)
             case .duration: durationS
             case .distance: distanceM
-            case .rest: nil
+            case .maxReps, .rest: nil
             }
         }
         set {
@@ -38,7 +38,7 @@ public struct SetValues: Codable, Hashable, Sendable {
             case .weight: weightG = newValue.map { Int($0.rounded()) }
             case .duration: durationS = newValue
             case .distance: distanceM = newValue
-            case .rest: break
+            case .maxReps, .rest: break
             }
         }
     }
@@ -174,12 +174,35 @@ public struct LivePlan: Sendable {
         steps.firstIndex { !done.contains(key($0)) } ?? max(0, steps.count - 1)
     }
 
+    // The reps to aim for in a set planned with a range; those of a warm-up follow the first working set.
+    public func repRange(_ item: Int, set: Int, unit: WeightUnit) -> ClosedRange<Int>? {
+        let plan = items[item]
+        guard plan.exerciseType.metrics.contains(.reps) else { return nil }
+        return Warmups.filledIn(plan.targets, type: plan.exerciseType, equipment: plan.equipment, unit: unit)[set].repRange
+    }
+
+    // The values of a set not done: those typed on it (`edit`), else those it starts with. A set with a range whose reps
+    // were not typed has none in `edit`: it takes those it starts with.
+    public func values(_ item: Int, set: Int, edit: SetValues?, previous: [Int: SetValues], unit: WeightUnit) -> SetValues {
+        let offered = proposed(item, set: set, previous: previous, unit: unit)
+        guard var values = edit else { return offered }
+        if values.reps == nil {
+            values.reps = offered.reps
+        }
+        return values
+    }
+
     // What a set starts with: the plan (which takes what was done at the end of each session), what it leaves to work
-    // out from last time. A warm-up left to work out is worked out from today's working weight when there is no last time, or when that weight is above last time's.
+    // out from last time; the reps of a range, which stays as planned: last time's, else its least. A warm-up left to
+    // work out is worked out from today's working weight when there is no last time, or when that weight is above last
+    // time's.
     public func proposed(_ item: Int, set: Int, previous: [Int: SetValues], unit: WeightUnit) -> SetValues {
         let plan = items[item]
-        let start = { (set: Int) in
-            Self.prefill(target(item, set: set), previous: previous[set])
+        let rangedWork = plan.targets.first(where: { $0.kind != .warmup })?.repRange != nil
+        let start = { (set: Int) -> SetValues in
+            let aimed = plan.targets[set]
+            let ranged = aimed.repRange != nil || (rangedWork && aimed.kind == .warmup)
+            return Self.prefill(aimed, previous: previous[set], ranged: ranged)
         }
         let planned = target(item, set: set)
         guard planned.kind == .warmup, let working = plan.targets.firstIndex(where: { $0.kind != .warmup }) else {
@@ -201,10 +224,10 @@ public struct LivePlan: Sendable {
         return values
     }
 
-    // The plan's values, else last time's.
-    static func prefill(_ target: SetTarget, previous: SetValues?) -> SetValues {
+    // The plan's values, else last time's; the other way round for the reps of a range (`ranged`).
+    static func prefill(_ target: SetTarget, previous: SetValues?, ranged: Bool) -> SetValues {
         SetValues(
-            reps: target.reps ?? previous?.reps,
+            reps: ranged ? previous?.reps ?? target.reps : target.reps ?? previous?.reps,
             weightG: target.weightG ?? previous?.weightG,
             durationS: target.durationS ?? previous?.durationS,
             distanceM: target.distanceM ?? previous?.distanceM

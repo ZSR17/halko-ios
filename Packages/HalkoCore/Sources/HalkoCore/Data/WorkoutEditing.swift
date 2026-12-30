@@ -89,18 +89,23 @@ public struct ItemDraft: Identifiable, Equatable, Sendable {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    // The ranges of reps put right, a box still typed in or not.
+    var savedTargets: [SetTarget] {
+        targets.map(PlannedSetEdits.settled)
+    }
+
     func write(to item: WorkoutItem) {
         item.exerciseID = exerciseID
         item.mode = mode
         item.supersetGroup = supersetGroup
-        item.targets = targets
+        item.targets = savedTargets
         item.bySide = bySide
         item.switchS = switchS
         item.note = savedNote
     }
 
     func same(as item: WorkoutItem) -> Bool {
-        item.exerciseID == exerciseID && item.mode == mode && item.supersetGroup == supersetGroup && item.targets == targets && item.bySide == bySide
+        item.exerciseID == exerciseID && item.mode == mode && item.supersetGroup == supersetGroup && item.targets == savedTargets && item.bySide == bySide
             && item.switchS == switchS && item.note == savedNote
     }
 }
@@ -235,6 +240,7 @@ extension ItemDraft {
     var saved: ItemDraft {
         var copy = self
         copy.note = savedNote ?? ""
+        copy.targets = savedTargets
         return copy
     }
 }
@@ -329,11 +335,10 @@ extension ModelContext {
 }
 
 // What was done of an exercise: the values of each set by its rank among warm-ups or among working sets ("2nd
-// working set"), since two workouts may plan a different number of warm-ups; and the values of the working sets
-// when they were all done the same way.
+// working set"), since two workouts may plan a different number of warm-ups; and the values of the working sets.
 struct DoneSets {
     let values: [String: SetValues]
-    let model: SetValues?
+    let working: [SetValues]
 
     // `sets` in order.
     init(_ sets: [SetLog]) {
@@ -343,9 +348,20 @@ struct DoneSets {
             values[DonePlan.rank(kinds, index)] = SetValues(reps: set.reps, weightG: set.weightG, durationS: set.durationS, distanceM: set.distanceM)
         }
         self.values = values
-        let working = sets.filter { $0.kind != .warmup }
+        working = sets.filter { $0.kind != .warmup }
             .map { SetValues(reps: $0.reps, weightG: $0.weightG, durationS: $0.durationS, distanceM: $0.distanceM) }
-        model = working.first.flatMap { first in working.allSatisfy { $0 == first } ? first : nil }
+    }
+
+    // The values of the working sets when they were all done the same way; whatever their reps when the plan has a range.
+    func model(ranged: Bool) -> SetValues? {
+        let compared = working.map { values in
+            var compared = values
+            if ranged {
+                compared.reps = nil
+            }
+            return compared
+        }
+        return compared.first.flatMap { first in compared.allSatisfy { $0 == first } ? first : nil }
     }
 }
 
@@ -356,9 +372,11 @@ enum DonePlan {
     }
 
     // A plan with the values done; only planned sets change. Identical sets (simple mode) stay so when every
-    // working set was done the same way; otherwise they become set by set, so that each keeps what was done.
+    // working set was done the same way; otherwise they become set by set, so that each keeps what was done. A range of
+    // reps stays as planned, whatever the reps done.
     static func applying(_ done: DoneSets, to targets: [SetTarget], mode: ItemMode) -> (mode: ItemMode, targets: [SetTarget]) {
-        if mode == .simple, let model = done.model {
+        let ranged = targets.first(where: { $0.kind != .warmup })?.repRange != nil
+        if mode == .simple, let model = done.model(ranged: ranged) {
             return (mode, targets.map { $0.with(model) })
         }
         if mode == .simple && done.values.isEmpty {
@@ -367,12 +385,12 @@ enum DonePlan {
         return (.perSet, targets.enumerated().map { index, target in
             guard let values = done.values[rank(targets, index)] else { return target }
             guard target.kind == .warmup else { return target.with(values) }
-            // A warm-up worked out from the working sets stays so.
+            // A warm-up worked out from the working sets stays so, and one of a range keeps its reps.
             var kept = values
             if target.weightG == nil {
                 kept.weightG = nil
             }
-            if target.reps == nil {
+            if target.reps == nil || ranged {
                 kept.reps = nil
             }
             return target.with(kept)
@@ -381,10 +399,12 @@ enum DonePlan {
 }
 
 extension SetTarget {
-    // With the values done that are there.
+    // With the values done that are there; a range of reps is kept.
     func with(_ values: SetValues) -> SetTarget {
         var changed = self
-        changed.reps = values.reps ?? reps
+        if maxReps == nil {
+            changed.reps = values.reps ?? reps
+        }
         changed.weightG = values.weightG ?? weightG
         changed.durationS = values.durationS ?? durationS
         changed.distanceM = values.distanceM ?? distanceM

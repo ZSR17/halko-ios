@@ -5488,6 +5488,66 @@
           }
         }
       }
+    },
+    "Fixed" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixe"
+          }
+        }
+      }
+    },
+    "Range" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plage"
+          }
+        }
+      }
+    },
+    "%@, minimum" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, minimum"
+          }
+        }
+      }
+    },
+    "%@, maximum" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, maximum"
+          }
+        }
+      }
+    },
+    "%@ reps" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ réps"
+          }
+        }
+      }
+    },
+    "Fixed: one number of reps. Rep range: from the least to the most, 8 to 10." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixe : un seul nombre de répétitions. Plage de répétitions : du minimum au maximum, de 8 à 10."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

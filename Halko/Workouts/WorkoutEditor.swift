@@ -208,6 +208,7 @@ private struct EditorHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("In gray italics: worked out from the first working set. Type a value to set it.", systemImage: "italic")
+            Label("Fixed: one number of reps. Rep range: from the least to the most, 8 to 10.", systemImage: "arrow.left.and.right")
             Label("Tap W or a set number to switch between warm-up and working set.", systemImage: "hand.tap")
             Label("Swipe a set left to delete it.", systemImage: "arrow.left")
             Label("Drag the handle to put the exercises in order.", systemImage: "line.3.horizontal")

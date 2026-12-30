@@ -63,18 +63,35 @@ public enum ItemMode: String, Codable, Sendable {
 public struct SetTarget: Codable, Hashable, Sendable {
     public var kind: SetKind
     public var reps: Int?
+    // The most reps, when they are planned as a range (8 to 10) of which `reps` is the least; nil: `reps` exactly.
+    public var maxReps: Int?
     public var weightG: Int?
     public var durationS: Double?
     public var distanceM: Double?
     public var restS: Int?
 
-    public init(kind: SetKind, reps: Int? = nil, weightG: Int? = nil, durationS: Double? = nil, distanceM: Double? = nil, restS: Int? = nil) {
+    public init(
+        kind: SetKind,
+        reps: Int? = nil,
+        maxReps: Int? = nil,
+        weightG: Int? = nil,
+        durationS: Double? = nil,
+        distanceM: Double? = nil,
+        restS: Int? = nil
+    ) {
         self.kind = kind
         self.reps = reps
+        self.maxReps = maxReps
         self.weightG = weightG
         self.durationS = durationS
         self.distanceM = distanceM
         self.restS = restS
+    }
+
+    // The reps to aim for, when they are a range.
+    public var repRange: ClosedRange<Int>? {
+        guard let reps, let maxReps, maxReps > reps else { return nil }
+        return reps...maxReps
     }
 }
 

@@ -16,7 +16,7 @@ extension FieldText {
             case .assistedBodyweight: long ? String(localized: "\(unit) of assistance") : "−\(unit)"
             default: unit
             }
-        case .reps:
+        case .reps, .maxReps:
             return side(String(localized: "Reps"))
         case .duration:
             return side(String(localized: "Time"))

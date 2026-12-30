@@ -68,4 +68,14 @@ struct SessionGlanceTests {
         }
         #expect(try context.glance(of: state, unit: .kg) == nil)
     }
+
+    @Test("A range: a weight changed alone keeps the reps the set starts with")
+    func range() throws {
+        let item = try #require(try context.fetch(FetchDescriptor(predicate: #Predicate<WorkoutItem> { $0.exerciseID == "bench" })).first)
+        item.targets = [SetTarget(kind: .normal, reps: 8, maxReps: 10, weightG: 80_000)]
+        try context.save()
+        var state = try context.startSession(of: workout, now: start)
+        state.edits[state.livePlan.key(state.livePlan.steps[0])] = SetValues(weightG: 82_500)
+        #expect(try context.glance(of: state, unit: .kg)?.values == SetValues(reps: 8, weightG: 82_500))
+    }
 }

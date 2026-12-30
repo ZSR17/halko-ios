@@ -1,7 +1,8 @@
 import Foundation
 import HalkoCore
 
-// How the pages of a workout and of an exercise write sets: "4 × 8 · 80 kg · rest 2:30". The watch app's too.
+// How the pages of a workout and of an exercise write sets: "4 × 8 · 80 kg · rest 2:30", "4 × 8–10 · 80 kg" with a
+// range of reps. The watch app's too.
 struct SetsText {
     let weightUnit: WeightUnit
     let distanceUnit: DistanceUnit
@@ -69,10 +70,16 @@ struct SetsText {
         values(set, type: type, unit: unit)
     }
 
+    // A range of reps: "8–10".
+    static func range(_ reps: ClosedRange<Int>) -> String {
+        "\(reps.lowerBound.formatted())–\(reps.upperBound.formatted())"
+    }
+
     // What each set is counted in: reps, time or distance.
     private func measure(_ set: SetTarget, type: ExerciseType) -> String {
         switch type {
-        case .weightReps, .bodyweightReps, .weightedBodyweight, .assistedBodyweight: set.reps.map { $0.formatted() } ?? String(localized: "max")
+        case .weightReps, .bodyweightReps, .weightedBodyweight, .assistedBodyweight:
+            set.repRange.map(Self.range) ?? set.reps.map { $0.formatted() } ?? String(localized: "max")
         case .duration, .durationWeight: set.durationS.map(duration) ?? "–"
         case .distanceDuration, .weightDistance: set.distanceM.map(distance) ?? "–"
         }
@@ -94,6 +101,9 @@ struct SetsText {
     private func values(_ set: SetTarget, type: ExerciseType, unit: Bool) -> String {
         let measure = measure(set, type: type)
         if type == .bodyweightReps {
+            if set.repRange != nil {
+                return String(localized: "\(measure) reps")
+            }
             return set.reps.map { String(localized: "\($0) reps") } ?? measure
         }
         if type == .distanceDuration {

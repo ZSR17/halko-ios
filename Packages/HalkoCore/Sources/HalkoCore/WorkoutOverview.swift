@@ -139,7 +139,7 @@ public struct PlannedSets: Equatable, Sendable {
 
 extension SetTarget {
     func sameValues(as other: SetTarget) -> Bool {
-        reps == other.reps && weightG == other.weightG && durationS == other.durationS && distanceM == other.distanceM
+        reps == other.reps && maxReps == other.maxReps && weightG == other.weightG && durationS == other.durationS && distanceM == other.distanceM
     }
 }
 

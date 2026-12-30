@@ -11,7 +11,8 @@ nonisolated enum EditorField: Hashable, Sendable {
 }
 
 // A value of the planned sets, typed in a box: what is typed is kept as soon as it reads as a value, and shown again
-// in its usual form once the box loses the keyboard. Emptied, a value that can be worked out goes back to that.
+// in its usual form once the box loses the keyboard. Emptied, a value that can be worked out, or left out, goes back to
+// that.
 struct ValueField: View {
     let label: Text
     let value: Double?
@@ -23,6 +24,8 @@ struct ValueField: View {
     // Worked out from the working sets: in gray italics until typed in.
     let workedOut: Bool
     let canWorkOut: Bool
+    // Shown without a value.
+    let prompt: String
     let focus: FocusState<EditorField?>.Binding
     let field: EditorField
     let commit: (Double?) -> Void
@@ -42,6 +45,7 @@ struct ValueField: View {
         isTime: Bool = false,
         workedOut: Bool = false,
         canWorkOut: Bool = false,
+        prompt: String = "–",
         focus: FocusState<EditorField?>.Binding,
         field: EditorField,
         end: @escaping (Double?) -> Void = { _ in },
@@ -55,6 +59,7 @@ struct ValueField: View {
         self.isTime = isTime
         self.workedOut = workedOut
         self.canWorkOut = canWorkOut
+        self.prompt = prompt
         self.focus = focus
         self.field = field
         self.commit = commit
@@ -68,8 +73,8 @@ struct ValueField: View {
 
     var body: some View {
         let dimmed = workedOut && !isFocused
-        // Without a value, a dash rather than the label.
-        TextField(text: $text, selection: $selection, prompt: Text(verbatim: "–").foregroundStyle(Color(.secondaryText)), axis: nil) {
+        // Without a value, a dash (or `prompt`) rather than the label.
+        TextField(text: $text, selection: $selection, prompt: Text(verbatim: prompt).foregroundStyle(Color(.secondaryText)), axis: nil) {
             label
         }
         .focused(focus, equals: field)
